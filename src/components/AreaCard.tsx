@@ -36,7 +36,7 @@ export const AreaCard: React.FC<AreaCardProps> = ({
   return (
     <article
       style={{ '--stagger': index } as React.CSSProperties}
-      className="animate-card-enter interactive-lift flex flex-col justify-between rounded-md border border-[#E1E6EB] bg-white p-5 hover:border-[#416784]/70 print-break-inside-avoid"
+      className="cozy-card animate-card-enter interactive-lift flex flex-col justify-between p-5 hover:border-[#A9D8F2] print-break-inside-avoid"
     >
       <div>
         <div className="flex flex-wrap items-start justify-between gap-2">

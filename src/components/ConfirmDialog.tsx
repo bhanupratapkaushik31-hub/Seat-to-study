@@ -33,50 +33,50 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="animate-modal-in w-full max-w-md rounded-md border border-[#E1E6EB] bg-white shadow-xl">
-        <div className="flex items-start justify-between border-b border-[#E1E6EB] px-5 py-4">
+      <div className="animate-modal-in w-full max-w-md rounded-3xl border-2 border-[#DCE7F2] bg-white shadow-2xl">
+        <div className="flex items-start justify-between border-b border-[#EEF4F9] px-6 py-4">
           <div className="flex items-center gap-2.5">
             {variant === 'danger' && (
-              <AlertTriangle className="h-5 w-5 shrink-0 text-[#B95B5B]" aria-hidden="true" />
+              <AlertTriangle className="h-5 w-5 shrink-0 text-[#E87979]" aria-hidden="true" />
             )}
-            <h3 id="confirm-dialog-title" className="text-base font-semibold text-[#202B36]">
+            <h3 id="confirm-dialog-title" className="font-heading text-base font-black text-[#283746]">
               {title}
             </h3>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="rounded p-1 text-[#687586] hover:bg-[#F7F8FA] hover:text-[#202B36]"
+            className="rounded-xl bg-[#F4F9FD] p-1.5 text-[#5C6F82] hover:bg-[#E7F3FC]"
             aria-label="Close dialog"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="space-y-3 px-5 py-4 text-sm text-[#687586]">
+        <div className="space-y-3 px-6 py-4 text-sm text-[#5C6F82]">
           <p>{description}</p>
           {details && (
-            <div className="rounded border border-[#E1E6EB] bg-[#F7F8FA] p-3 text-xs text-[#202B36]">
+            <div className="rounded-2xl border border-[#E5EEF6] bg-[#FAFBFD] p-3.5 text-xs text-[#283746]">
               {details}
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-[#E1E6EB] bg-[#F7F8FA] px-5 py-3">
+        <div className="flex items-center justify-end gap-2.5 rounded-b-3xl border-t border-[#EEF4F9] bg-[#FAFBFD] px-6 py-3.5">
           <button
             type="button"
             onClick={onCancel}
-            className="rounded border border-[#E1E6EB] bg-white px-3.5 py-2 text-sm font-medium text-[#202B36] transition-colors hover:bg-[#F7F8FA]"
+            className="tactile-btn rounded-2xl border border-[#DCE7F2] bg-white px-4 py-2 font-heading text-xs font-bold text-[#283746] hover:bg-[#F4F9FD]"
           >
             {cancelLabel}
           </button>
           <button
             type="button"
             onClick={onConfirm}
-            className={`rounded px-4 py-2 text-sm font-medium text-white transition-colors ${
+            className={`tactile-btn rounded-2xl px-4 py-2 font-heading text-xs font-extrabold text-white shadow-sm ${
               variant === 'danger'
-                ? 'bg-[#B95B5B] hover:bg-[#9E4949]'
-                : 'bg-[#17324D] hover:bg-[#10253A]'
+                ? 'bg-[#E87979] hover:bg-[#D86161]'
+                : 'bg-[#356B91] hover:bg-[#2A5778]'
             }`}
           >
             {confirmLabel}

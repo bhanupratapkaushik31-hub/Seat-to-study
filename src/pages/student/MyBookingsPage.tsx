@@ -1,24 +1,38 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExactSidebar } from '../../components/Dashboard/ExactSidebar';
-import { ExactHeader } from '../../components/Dashboard/ExactHeader';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  Armchair,
+  ArrowRight,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Eye,
+  MapPin,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { CozyStudentShell } from '../../components/cozy/CozyStudentShell';
+import { CozyEmptyStateIllustration } from '../../components/cozy/CozyIllustrations';
 import { useSeatFinder } from '../../context/SeatFinderContext';
-import { Calendar, Clock, MapPin, CheckCircle2, ArrowRight } from 'lucide-react';
-import type { BookingStatus } from '../../types/seatFinder';
+import type { Booking, BookingStatus } from '../../types/seatFinder';
 
-type Tab = BookingStatus | 'all';
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'all',       label: 'All Bookings' },
-  { key: 'upcoming',  label: 'Upcoming' },
-  { key: 'active',    label: 'Active Now' },
+type TabKey = BookingStatus | 'all';
+
+const TABS: { key: TabKey; label: string }[] = [
+  { key: 'all', label: 'All Bookings' },
+  { key: 'upcoming', label: 'Upcoming' },
+  { key: 'active', label: 'Active' },
   { key: 'completed', label: 'Completed' },
   { key: 'cancelled', label: 'Cancelled' },
 ];
 
 function formatDT(iso: string) {
   return new Date(iso).toLocaleString('en-IN', {
-    day: 'numeric', month: 'short',
-    hour: '2-digit', minute: '2-digit',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
   });
 }
 
@@ -28,254 +42,389 @@ function formatMs(ms: number): string {
   const h = Math.floor(totalSec / 3600);
   const m = Math.floor((totalSec % 3600) / 60);
   const s = totalSec % 60;
-  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+const BADGE_STYLE: Record<BookingStatus, string> = {
+  upcoming: 'bg-[#E6F3FC] text-[#356B91] border-[#A9D8F2]',
+  active: 'bg-[#E5F7EE] text-[#28734D] border-[#56B985]',
+  completed: 'bg-[#F3EEFC] text-[#5C459C] border-[#D9CBF4]',
+  cancelled: 'bg-[#FFF0F0] text-[#B44141] border-[#E87979]',
+};
+
 export default function MyBookingsPage() {
-  const { currentStudentBookings, getSeat, getZone, remainingMs, checkIn, endSession, cancelBooking } = useSeatFinder();
-  const [activeTab, setActiveTab] = useState<Tab>('all');
+  const {
+    currentStudentBookings,
+    getSeat,
+    getZone,
+    getFloor,
+    remainingMs,
+    checkIn,
+    endSession,
+    cancelBooking,
+  } = useSeatFinder();
+
+  const [activeTab, setActiveTab] = useState<TabKey>('all');
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState('');
+  const [viewingBooking, setViewingBooking] = useState<Booking | null>(null);
+  const [sessionToast, setSessionToast] = useState<string | null>(null);
 
-  const filtered = activeTab === 'all'
-    ? currentStudentBookings
-    : currentStudentBookings.filter(b => b.status === activeTab);
+  const filtered =
+    activeTab === 'all'
+      ? currentStudentBookings
+      : currentStudentBookings.filter((b) => b.status === activeTab);
 
-  const sorted = [...filtered].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const sorted = [...filtered].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
 
-  const handleCancel = (bookingId: string) => {
-    cancelBooking(bookingId, cancelReason || 'Cancelled by student');
+  const handleCheckIn = (bookingId: string) => {
+    checkIn(bookingId);
+    setSessionToast('Checked in! Earned +25 Focus Points.');
+    setTimeout(() => setSessionToast(null), 3200);
+  };
+
+  const handleEndSession = (bookingId: string) => {
+    endSession(bookingId);
+    setSessionToast('Your focus session has ended. Great work! Focus Points awarded.');
+    setTimeout(() => setSessionToast(null), 3600);
+  };
+
+  const handleConfirmCancel = (bookingId: string) => {
+    cancelBooking(bookingId, cancelReason.trim() || 'Cancelled by student');
     setCancellingId(null);
     setCancelReason('');
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#070D1E] text-slate-100 font-sans">
-      <div className="hidden lg:block w-[320px] shrink-0 h-full">
-        <ExactSidebar />
-      </div>
-
-      <div className="flex-1 h-full overflow-y-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col justify-between">
-        <div className="max-w-[1200px] w-full mx-auto space-y-6">
-          <ExactHeader />
-
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
-            <div>
-              <h2 className="font-heading font-extrabold text-2xl text-white">
-                My Bookings &amp; Active Timers
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-                Manage your reservations, view live countdown clocks, or cancel upcoming seats.
-              </p>
-            </div>
-
-            <Link
-              to="/student/seat-finder"
-              className="py-2 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg transition-all"
-            >
-              <span>+ Book Another Seat</span>
-            </Link>
+    <CozyStudentShell>
+      <div className="animate-page-enter space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="font-heading text-2xl font-black text-[#283746]">My Bookings</h1>
+            <p className="text-xs text-[#5C6F82]">
+              Check in when you arrive, track your active focus timer, or cancel upcoming spots.
+            </p>
           </div>
+          <Link
+            to="/student/seat-finder"
+            className="tactile-btn inline-flex items-center gap-2 rounded-2xl bg-[#356B91] px-4 py-2.5 font-heading text-xs font-extrabold text-white shadow-sm hover:bg-[#2A5778]"
+          >
+            <Armchair className="h-4 w-4" />
+            <span>Reserve Another Spot</span>
+          </Link>
+        </div>
 
-          {/* Filter Tabs */}
-          <div className="flex gap-2 p-1 rounded-2xl bg-[#0A152E] border border-[#192C50] w-fit flex-wrap">
-            {TABS.map((tab) => {
-              const count = tab.key === 'all'
+        {/* Animated Tabs */}
+        <div className="inline-flex flex-wrap gap-1.5 rounded-2xl border border-[#DCE7F2] bg-white p-1.5 shadow-xs">
+          {TABS.map((tab) => {
+            const count =
+              tab.key === 'all'
                 ? currentStudentBookings.length
                 : currentStudentBookings.filter((b) => b.status === tab.key).length;
-              const isActive = activeTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-                    isActive
-                      ? 'bg-blue-600 text-white shadow-[0_0_12px_rgba(37,99,235,0.4)]'
-                      : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
-                  }`}
-                >
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                className={`relative rounded-xl px-4 py-1.5 font-heading text-xs font-extrabold transition-colors ${
+                  active ? 'text-white' : 'text-[#5C6F82] hover:text-[#283746]'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="bookings-tab-pill"
+                    className="absolute inset-0 rounded-xl bg-[#356B91]"
+                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-1.5">
                   <span>{tab.label}</span>
                   {count > 0 && (
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] ${
-                        isActive ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-300'
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                        active ? 'bg-white/25 text-white' : 'bg-[#EDF4FA] text-[#356B91]'
                       }`}
                     >
                       {count}
                     </span>
                   )}
-                </button>
-              );
-            })}
-          </div>
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-          {/* Bookings List */}
-          {sorted.length === 0 ? (
-            <div className="text-center py-16 px-4 rounded-3xl border border-white/5 bg-[#09142A]/50 max-w-xl mx-auto">
-              <div className="w-16 h-16 rounded-2xl bg-blue-600/15 border border-blue-500/20 flex items-center justify-center text-blue-400 mx-auto mb-4 text-2xl">
-                📋
+        {/* Bookings Grid */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+          >
+            {sorted.length === 0 ? (
+              <div className="cozy-card mx-auto max-w-lg p-10 text-center">
+                <CozyEmptyStateIllustration className="mx-auto h-28 w-44" />
+                <h2 className="mt-3 font-heading text-lg font-black text-[#283746]">
+                  No reservations in this tab yet
+                </h2>
+                <p className="mt-1 text-xs text-[#5C6F82]">
+                  Explore our cozy 3D library world to pick your next study corner.
+                </p>
+                <Link
+                  to="/student/seat-finder"
+                  className="tactile-btn mt-4 inline-flex items-center gap-2 rounded-2xl bg-[#56B985] px-5 py-2.5 font-heading text-xs font-extrabold text-white shadow-sm hover:brightness-105"
+                >
+                  <span>Explore Library</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
               </div>
-              <h3 className="text-base font-bold text-white mb-1">No bookings found</h3>
-              <p className="text-xs text-slate-400 mb-5 leading-relaxed">
-                {activeTab === 'all'
-                  ? "You don't have any seat reservations yet. Explore the interactive library map to book your favorite spot."
-                  : `You have no ${activeTab} reservations.`}
-              </p>
-              <Link
-                to="/student/seat-finder"
-                className="inline-flex items-center gap-2 py-2 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md transition-all"
-              >
-                <span>Find an Available Seat</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-3.5">
-              {sorted.map((booking) => {
-                const seat = getSeat(booking.seatId);
-                const zone = seat ? getZone(seat.zoneId) : undefined;
-                const remaining = booking.status === 'active' ? (remainingMs[booking.id] ?? 0) : 0;
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {sorted.map((bk) => {
+                  const seat = getSeat(bk.seatId);
+                  const zone = seat ? getZone(seat.zoneId) : undefined;
+                  const floor = zone ? getFloor(zone.floorId) : undefined;
+                  const rem = bk.status === 'active' ? remainingMs[bk.id] ?? 0 : 0;
 
-                return (
-                  <div
-                    key={booking.id}
-                    className="p-5 rounded-2xl border border-[#192C50] bg-[#0A152E] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all hover:border-blue-500/30"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-3 flex-wrap">
-                        <span className="font-heading font-extrabold text-lg text-white">
-                          Seat {seat?.seatNumber || booking.seatId.replace('seat-', '')}
-                        </span>
+                  return (
+                    <div
+                      key={bk.id}
+                      className="cozy-card interactive-lift flex flex-col justify-between p-5"
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF5E6] text-[#356B91] shadow-inner">
+                              <Armchair className="h-6 w-6" />
+                            </div>
+                            <div>
+                              <h3 className="font-heading text-lg font-black text-[#283746]">
+                                Seat {seat?.seatNumber || bk.seatId.replace('seat-', '')}
+                              </h3>
+                              <p className="text-[11px] font-semibold text-[#687A8D] tabular-nums">
+                                Ref: {bk.bookingRef}
+                              </p>
+                            </div>
+                          </div>
 
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-bold capitalize ${
-                            booking.status === 'active'
-                              ? 'bg-emerald-500/15 border border-emerald-500/40 text-emerald-400'
-                              : booking.status === 'upcoming'
-                              ? 'bg-blue-500/15 border border-blue-500/40 text-blue-400'
-                              : booking.status === 'completed'
-                              ? 'bg-slate-700/50 text-slate-300'
-                              : 'bg-rose-500/15 border border-rose-500/40 text-rose-400'
-                          }`}
-                        >
-                          ● {booking.status}
-                        </span>
+                          <span
+                            className={`rounded-full border px-3 py-1 font-heading text-xs font-extrabold capitalize ${
+                              BADGE_STYLE[bk.status]
+                            }`}
+                          >
+                            {bk.status}
+                          </span>
+                        </div>
 
-                        <span className="text-xs text-slate-400 font-mono">
-                          {booking.bookingRef}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-4 text-xs text-slate-300 flex-wrap">
-                        <span className="flex items-center gap-1.5">
-                          <MapPin className="w-3.5 h-3.5 text-blue-400" />
-                          <span>{zone?.name || 'Silent Reading Zone'}</span>
-                        </span>
-
-                        <span className="flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>{booking.sessionDurationMins} Minutes</span>
-                        </span>
-
-                        <span className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-amber-400" />
-                          <span>{formatDT(booking.startTime)} → {formatDT(booking.endTime)}</span>
-                        </span>
-                      </div>
-
-                      {/* Active Countdown Timer */}
-                      {booking.status === 'active' && (
-                        <div className="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/30 flex items-center gap-3 mt-2">
-                          <Clock className="w-4 h-4 text-emerald-400 animate-spin" />
-                          <div>
-                            <span className="text-[11px] text-slate-400 block">Session Time Remaining:</span>
-                            <span className="font-mono text-xl font-extrabold text-emerald-300 tracking-wider">
-                              {formatMs(remaining)}
+                        <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-[#FAFBFD] p-3 text-xs text-[#4D6175]">
+                          <div className="flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 text-[#356B91]" />
+                            <span className="truncate">{floor?.name || 'Ground Floor'}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5 text-[#56B985]" />
+                            <span>{bk.sessionDurationMins} mins</span>
+                          </div>
+                          <div className="col-span-2 flex items-center gap-1.5">
+                            <Calendar className="h-3.5 w-3.5 text-[#F0B95C]" />
+                            <span>
+                              {zone?.name || 'Silent Reading'} · {formatDT(bk.startTime)} →{' '}
+                              {formatDT(bk.endTime)}
                             </span>
                           </div>
                         </div>
-                      )}
 
-                      {booking.cancelReason && (
-                        <p className="text-xs text-slate-400 italic">
-                          Cancellation note: {booking.cancelReason}
-                        </p>
-                      )}
-                    </div>
+                        {/* Live Active Countdown */}
+                        {bk.status === 'active' && (
+                          <div className="mt-3 flex items-center justify-between rounded-2xl border-2 border-[#A9DDBD] bg-[#F1FBF6] px-4 py-2.5">
+                            <span className="font-heading text-xs font-extrabold text-[#276B48]">
+                              Focus Timer Remaining
+                            </span>
+                            <span className="font-heading text-xl font-black text-[#56B985] tabular-nums">
+                              {formatMs(rem)}
+                            </span>
+                          </div>
+                        )}
 
-                    {/* Action Buttons */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {booking.status === 'upcoming' && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => checkIn(booking.id)}
-                            className="py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition-all"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Check In</span>
-                          </button>
+                        {bk.cancelReason && (
+                          <p className="mt-2 text-xs text-[#8D6161] italic">
+                            Note: {bk.cancelReason}
+                          </p>
+                        )}
+                      </div>
 
-                          <button
-                            type="button"
-                            onClick={() => { setCancellingId(booking.id); setCancelReason(''); }}
-                            className="py-2 px-4 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-bold text-xs transition-colors"
-                          >
-                            Cancel
-                          </button>
-                        </>
-                      )}
-
-                      {booking.status === 'active' && (
+                      {/* Actions */}
+                      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#EEF4F9] pt-3">
                         <button
                           type="button"
-                          onClick={() => endSession(booking.id)}
-                          className="py-2 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-md transition-all"
+                          onClick={() => setViewingBooking(bk)}
+                          className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-[#DCE7F2] bg-white px-3 py-1.5 font-heading text-xs font-bold text-[#283746] hover:bg-[#F4F9FD]"
                         >
-                          End Session Now
+                          <Eye className="h-3.5 w-3.5 text-[#356B91]" />
+                          <span>View Booking</span>
                         </button>
+
+                        {bk.status === 'upcoming' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleCheckIn(bk.id)}
+                              className="tactile-btn inline-flex items-center gap-1.5 rounded-xl bg-[#56B985] px-3.5 py-1.5 font-heading text-xs font-extrabold text-white shadow-xs hover:brightness-105"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <span>Check In (+25 pts)</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCancellingId(bk.id);
+                                setCancelReason('');
+                              }}
+                              className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-[#E87979]/40 bg-[#FFF5F5] px-3 py-1.5 font-heading text-xs font-bold text-[#C25555] hover:bg-[#FFE8E8]"
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                              <span>Cancel Booking</span>
+                            </button>
+                          </>
+                        )}
+
+                        {bk.status === 'active' && (
+                          <button
+                            type="button"
+                            onClick={() => handleEndSession(bk.id)}
+                            className="tactile-btn inline-flex items-center gap-1.5 rounded-xl bg-[#356B91] px-4 py-1.5 font-heading text-xs font-extrabold text-white shadow-xs hover:bg-[#2A5778]"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>End Session (+XP)</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {cancellingId === bk.id && (
+                        <div className="mt-3 space-y-2 rounded-2xl border border-[#F0B95C] bg-[#FFF8EB] p-3">
+                          <p className="font-heading text-xs font-extrabold text-[#283746]">
+                            Cancel reservation for Seat {seat?.seatNumber}?
+                          </p>
+                          <input
+                            type="text"
+                            placeholder="Reason (optional)"
+                            value={cancelReason}
+                            onChange={(e) => setCancelReason(e.target.value)}
+                            className="w-full rounded-xl border border-[#DCE7F2] bg-white px-3 py-1.5 text-xs focus:outline-none"
+                          />
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleConfirmCancel(bk.id)}
+                              className="rounded-xl bg-[#E87979] px-3 py-1.5 font-heading text-xs font-extrabold text-white"
+                            >
+                              Confirm Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setCancellingId(null)}
+                              className="rounded-xl border border-[#DCE7F2] bg-white px-3 py-1.5 font-heading text-xs font-bold text-[#5C6F82]"
+                            >
+                              Keep Spot
+                            </button>
+                          </div>
+                        </div>
                       )}
                     </div>
-
-                    {/* Cancellation Confirmation Popover */}
-                    {cancellingId === booking.id && (
-                      <div className="w-full mt-3 p-3.5 rounded-xl border border-rose-500/30 bg-rose-950/40 space-y-2">
-                        <p className="text-xs font-bold text-rose-300">
-                          Are you sure you want to cancel this reservation?
-                        </p>
-                        <input
-                          type="text"
-                          placeholder="Reason (optional)"
-                          value={cancelReason}
-                          onChange={(e) => setCancelReason(e.target.value)}
-                          className="w-full px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none"
-                        />
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleCancel(booking.id)}
-                            className="py-1 px-3 rounded-lg bg-rose-600 text-white font-bold text-xs"
-                          >
-                            Confirm Cancel
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setCancellingId(null)}
-                            className="py-1 px-3 rounded-lg border border-white/20 text-slate-300 text-xs"
-                          >
-                            Keep Reservation
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                  );
+                })}
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
-    </div>
+
+      {/* View Booking Details Modal */}
+      <AnimatePresence>
+        {viewingBooking && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#283746]/45 p-4 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.94 }}
+              className="relative w-full max-w-md rounded-3xl border-2 border-[#DCE7F2] bg-white p-6 shadow-2xl"
+            >
+              <button
+                type="button"
+                onClick={() => setViewingBooking(null)}
+                className="absolute top-4 right-4 rounded-xl bg-[#F4F9FD] p-1.5 text-[#5C6F82]"
+                aria-label="Close booking details"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <h2 className="font-heading text-xl font-black text-[#283746]">
+                Reservation Details
+              </h2>
+              <p className="mt-1 text-xs font-semibold text-[#356B91]">
+                {viewingBooking.bookingRef}
+              </p>
+              <div className="mt-4 space-y-2.5 rounded-2xl bg-[#FAFBFD] p-4 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-[#5C6F82]">Seat</span>
+                  <span className="font-bold text-[#283746]">
+                    {getSeat(viewingBooking.seatId)?.seatNumber || viewingBooking.seatId}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#5C6F82]">Status</span>
+                  <span className="font-bold capitalize text-[#283746]">
+                    {viewingBooking.status}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#5C6F82]">Duration</span>
+                  <span className="font-bold text-[#283746]">
+                    {viewingBooking.sessionDurationMins} minutes
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#5C6F82]">Start</span>
+                  <span className="font-bold text-[#283746]">
+                    {formatDT(viewingBooking.startTime)}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#5C6F82]">End</span>
+                  <span className="font-bold text-[#283746]">
+                    {formatDT(viewingBooking.endTime)}
+                  </span>
+                </div>
+              </div>
+              <p className="mt-3 text-center text-[11px] text-[#687A8D]">
+                Prototype Booking — Demonstration Only. Actual seat allocation is subject to library approval.
+              </p>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Session XP Toast */}
+      <AnimatePresence>
+        {sessionToast && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full border-2 border-[#A9DDBD] bg-white px-5 py-2.5 font-heading text-xs font-extrabold text-[#216643] shadow-xl lg:bottom-6"
+          >
+            {sessionToast}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </CozyStudentShell>
   );
 }

@@ -30,25 +30,18 @@ export const FeedbackManagementPage: React.FC = () => {
   };
 
   const badgeClass = (status: FeedbackStatus) => {
-    if (status === 'Pending') {
-      return 'border-[#B98536]/35 bg-[#B98536]/10 text-[#8D6220]';
-    }
-    if (status === 'Reviewed') {
-      return 'border-[#416784]/30 bg-[#416784]/10 text-[#2E4D66]';
-    }
-    return 'border-[#3E8064]/30 bg-[#3E8064]/10 text-[#2D614B]';
+    if (status === 'Pending') return 'border-[#F0B95C] bg-[#FFF5E2] text-[#946312]';
+    if (status === 'Reviewed') return 'border-[#A9D8F2] bg-[#E6F3FC] text-[#356B91]';
+    return 'border-[#A9DDBD] bg-[#E5F7EE] text-[#216643]';
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E1E6EB] pb-4 sm:flex-row sm:items-end">
+    <div className="animate-page-enter space-y-5">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-heading text-2xl font-semibold text-[#17324D]">
-            Feedback Management
-          </h1>
-          <p className="mt-1 text-sm text-[#687586]">
-            Review anonymous student reports regarding availability accuracy, zone labels, or
-            facilities.
+          <h1 className="font-heading text-2xl font-black text-[#283746]">Feedback Management</h1>
+          <p className="text-xs text-[#5C6F82]">
+            Review anonymous student reports regarding availability accuracy, noise, or facilities.
           </p>
         </div>
 
@@ -58,10 +51,10 @@ export const FeedbackManagementPage: React.FC = () => {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`rounded border px-3 py-1.5 text-xs font-medium ${
+              className={`rounded-xl px-3.5 py-1.5 font-heading text-xs font-extrabold transition-colors ${
                 statusFilter === st
-                  ? 'border-[#17324D] bg-[#17324D] text-white'
-                  : 'border-[#E1E6EB] bg-white text-[#687586] hover:text-[#202B36]'
+                  ? 'bg-[#356B91] text-white'
+                  : 'border border-[#DCE7F2] bg-white text-[#5C6F82] hover:text-[#283746]'
               }`}
             >
               {st === 'all' ? `All (${db.feedback.length})` : st}
@@ -70,48 +63,45 @@ export const FeedbackManagementPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-[#E1E6EB] bg-white">
+      <div className="cozy-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#E1E6EB] bg-[#F7F8FA] text-[11px] font-semibold uppercase tracking-wider text-[#687586]">
-                <th className="px-4 py-3">Feedback ID</th>
+              <tr className="border-b border-[#E5EEF6] bg-[#FAFBFD] text-[11px] font-bold tracking-wider text-[#687A8D] uppercase">
+                <th className="px-4 py-3">ID</th>
                 <th className="px-4 py-3">Study Area</th>
                 <th className="px-4 py-3">Category</th>
                 <th className="px-4 py-3">Message</th>
-                <th className="px-4 py-3">Submission Date</th>
+                <th className="px-4 py-3">Submitted</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E1E6EB]">
+            <tbody className="divide-y divide-[#EEF4F9]">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-sm text-[#687586]">
-                    <MessageSquare className="mx-auto mb-2 h-6 w-6 text-[#858D98]" />
-                    <p className="font-medium text-[#202B36]">No feedback records found</p>
-                    <p className="mt-1 text-xs">
-                      Reports submitted from the Student Portal appear here automatically.
-                    </p>
+                  <td colSpan={7} className="px-4 py-10 text-center text-sm text-[#5C6F82]">
+                    <MessageSquare className="mx-auto mb-2 h-6 w-6 text-[#94A3B8]" />
+                    <p className="font-heading font-bold text-[#283746]">No feedback records found</p>
                   </td>
                 </tr>
               ) : (
                 filtered.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#F7F8FA]/60">
-                    <td className="px-4 py-3.5 font-semibold text-[#17324D] tabular-nums">
+                  <tr key={item.id} className="hover:bg-[#F7FBFF]">
+                    <td className="px-4 py-3.5 font-heading font-extrabold text-[#356B91] tabular-nums">
                       {item.id}
                     </td>
-                    <td className="px-4 py-3.5 font-medium text-[#202B36]">{item.areaName}</td>
-                    <td className="px-4 py-3.5 text-[#687586]">{item.category}</td>
-                    <td className="max-w-xs px-4 py-3.5 text-[#202B36]">
+                    <td className="px-4 py-3.5 font-bold text-[#283746]">{item.areaName}</td>
+                    <td className="px-4 py-3.5 text-[#5C6F82]">{item.category}</td>
+                    <td className="max-w-xs px-4 py-3.5 text-[#283746]">
                       <p className="line-clamp-2">{item.description}</p>
                     </td>
-                    <td className="px-4 py-3.5 text-[#687586] tabular-nums">
+                    <td className="px-4 py-3.5 text-[#5C6F82] tabular-nums">
                       {formatTimestamp(item.submittedAt)}
                     </td>
                     <td className="px-4 py-3.5">
                       <span
-                        className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-medium ${badgeClass(
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 font-heading text-[11px] font-extrabold ${badgeClass(
                           item.status
                         )}`}
                       >
@@ -122,10 +112,10 @@ export const FeedbackManagementPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openModal(item)}
-                        className="inline-flex items-center gap-1 rounded border border-[#E1E6EB] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#17324D] hover:bg-[#F7F8FA]"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#DCE7F2] bg-white px-3 py-1.5 font-heading text-[11px] font-extrabold text-[#356B91] hover:bg-[#EDF6FC]"
                       >
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Open</span>
+                        <Eye className="h-3.5 w-3.5" />
+                        <span>Review</span>
                       </button>
                     </td>
                   </tr>
@@ -136,57 +126,55 @@ export const FeedbackManagementPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Feedback Review Modal */}
       {selectedFeedback && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#202B36]/45 p-4 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#283746]/45 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="fb-modal-title"
           onClick={() => setSelectedFeedback(null)}
         >
           <div
-            className="animate-modal-in w-full max-w-lg rounded-md border border-[#E1E6EB] bg-white shadow-xl"
+            className="animate-modal-in w-full max-w-lg rounded-3xl border-2 border-[#DCE7F2] bg-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#E1E6EB] px-5 py-4">
+            <div className="flex items-center justify-between border-b border-[#EEF4F9] px-6 py-4">
               <div>
-                <h2 id="fb-modal-title" className="text-base font-semibold text-[#17324D]">
+                <h2 className="font-heading text-lg font-black text-[#283746]">
                   Feedback {selectedFeedback.id}
                 </h2>
-                <p className="text-xs text-[#687586]">
+                <p className="text-xs text-[#5C6F82]">
                   {selectedFeedback.areaName} · {selectedFeedback.category}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedFeedback(null)}
-                className="rounded p-1 text-[#687586] hover:bg-[#F7F8FA]"
+                className="rounded-xl bg-[#F4F9FD] p-1.5 text-[#5C6F82]"
                 aria-label="Close modal"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="space-y-4 px-5 py-4 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[#687586]">
+            <div className="space-y-4 px-6 py-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[#5C6F82]">
                 <span>Submitted: {formatTimestamp(selectedFeedback.submittedAt)}</span>
                 {selectedFeedback.rating !== null && (
-                  <span className="inline-flex items-center gap-1 font-medium text-[#202B36]">
-                    <Star className="h-3.5 w-3.5 text-[#B98536]" />
+                  <span className="inline-flex items-center gap-1 font-bold text-[#283746]">
+                    <Star className="h-3.5 w-3.5 fill-[#F0B95C] text-[#F0B95C]" />
                     Rating: {selectedFeedback.rating}/5
                   </span>
                 )}
               </div>
 
-              <div className="rounded border border-[#E1E6EB] bg-[#F7F8FA] p-3.5 text-sm text-[#202B36]">
+              <div className="rounded-2xl border border-[#E5EEF6] bg-[#FAFBFD] p-4 text-sm text-[#283746]">
                 {selectedFeedback.description}
               </div>
 
               <div>
                 <label
                   htmlFor="internal-note"
-                  className="mb-1.5 block text-xs font-semibold text-[#202B36]"
+                  className="mb-1.5 block font-heading text-xs font-extrabold text-[#283746]"
                 >
                   Internal Staff Note
                 </label>
@@ -195,34 +183,34 @@ export const FeedbackManagementPage: React.FC = () => {
                   rows={3}
                   value={internalNote}
                   onChange={(e) => setInternalNote(e.target.value)}
-                  placeholder="Record verification action taken or follow-up notes..."
-                  className="w-full rounded border border-[#E1E6EB] bg-[#F7F8FA] px-3 py-2 text-xs text-[#202B36] focus:border-[#17324D] focus:bg-white focus:outline-none"
+                  placeholder="Record verification action taken..."
+                  className="w-full rounded-2xl border border-[#DCE7F2] bg-[#FAFBFD] px-3.5 py-2 text-xs text-[#283746] focus:border-[#356B91] focus:bg-white focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#E1E6EB] bg-[#F7F8FA] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#EEF4F9] bg-[#FAFBFD] px-6 py-3.5 rounded-b-3xl">
               <button
                 type="button"
                 onClick={() => setSelectedFeedback(null)}
-                className="rounded border border-[#E1E6EB] bg-white px-3 py-1.5 text-xs font-medium text-[#687586] hover:bg-[#F7F8FA]"
+                className="rounded-xl border border-[#DCE7F2] bg-white px-3.5 py-1.5 font-heading text-xs font-bold text-[#5C6F82]"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => handleAction('Reviewed')}
-                className="rounded border border-[#17324D] bg-white px-3.5 py-1.5 text-xs font-medium text-[#17324D] hover:bg-[#17324D]/5"
+                className="rounded-xl border-2 border-[#356B91] bg-white px-3.5 py-1.5 font-heading text-xs font-extrabold text-[#356B91]"
               >
-                Mark as Reviewed
+                Mark Reviewed
               </button>
               <button
                 type="button"
                 onClick={() => handleAction('Resolved')}
-                className="inline-flex items-center gap-1 rounded bg-[#3E8064] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2F644D]"
+                className="inline-flex items-center gap-1 rounded-xl bg-[#56B985] px-4 py-1.5 font-heading text-xs font-extrabold text-white"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                Mark as Resolved
+                <span>Mark Resolved</span>
               </button>
             </div>
           </div>

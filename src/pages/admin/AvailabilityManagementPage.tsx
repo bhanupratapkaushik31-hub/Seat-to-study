@@ -8,7 +8,12 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { ZoneBadge } from '../../components/ZoneBadge';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 
-const ALL_STATUSES: AvailabilityStatus[] = ['Available', 'Moderate', 'Busy', 'Not Checked'];
+const ALL_STATUSES: { value: AvailabilityStatus; activeCls: string }[] = [
+  { value: 'Available', activeCls: 'border-[#3B9666] bg-[#56B985] text-white' },
+  { value: 'Moderate', activeCls: 'border-[#D49A37] bg-[#F0B95C] text-white' },
+  { value: 'Busy', activeCls: 'border-[#C95656] bg-[#E87979] text-white' },
+  { value: 'Not Checked', activeCls: 'border-[#848C98] bg-[#A3AAB4] text-white' },
+];
 
 export const AvailabilityManagementPage: React.FC = () => {
   const { db, updateAreaStatus, adminSession } = useStudySpace();
@@ -45,25 +50,22 @@ export const AvailabilityManagementPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="border-b border-[#E1E6EB] pb-4">
-        <h1 className="font-heading text-2xl font-semibold text-[#17324D]">
-          Manual Availability Management
+    <div className="animate-page-enter space-y-5">
+      <div>
+        <h1 className="font-heading text-2xl font-black text-[#283746]">
+          Availability Management
         </h1>
-        <p className="mt-1 text-sm text-[#687586]">
-          Record area-level availability checks. Every confirmed update logs date, time, staff
-          actor, previous status, and new status.
+        <p className="text-xs text-[#5C6F82]">
+          Record manual area-level availability checks. Every update syncs live to the Student Portal.
         </p>
       </div>
 
-      <div className="flex items-start gap-2.5 rounded-md border border-[#E1E6EB] bg-white p-4 text-xs text-[#687586]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#416784]" aria-hidden="true" />
+      <div className="cozy-card flex items-start gap-2.5 bg-[#F2F9FE] p-4 text-xs text-[#4D6175]">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#356B91]" />
         <p>
-          Stale-information threshold is currently set to{' '}
-          <strong className="text-[#202B36]">{db.settings.staleThresholdMinutes} minutes</strong>.
-          Areas not checked within this window display a stale warning on both Student and Admin
-          interfaces. Choosing <strong>Not Checked</strong> clears the last-checked timestamp so no
-          misleading time is shown.
+          Freshness threshold:{' '}
+          <strong className="text-[#283746]">{db.settings.staleThresholdMinutes} minutes</strong>.
+          Areas unchecked past this window display a stale warning.
         </p>
       </div>
 
@@ -81,76 +83,68 @@ export const AvailabilityManagementPage: React.FC = () => {
           return (
             <section
               key={area.id}
-              className={`rounded-md border bg-white p-5 transition-colors ${
+              className={`cozy-card p-5 transition-all ${
                 isHighlighted
-                  ? 'border-[#17324D] ring-1 ring-[#17324D]/20'
+                  ? 'border-[#356B91] ring-2 ring-[#A9D8F2]'
                   : stale
-                    ? 'border-[#B98536]/60'
-                    : 'border-[#E1E6EB]'
+                    ? 'border-[#F0B95C]'
+                    : ''
               }`}
             >
-              <div className="flex flex-col justify-between gap-4 border-b border-[#E1E6EB] pb-4 md:flex-row md:items-center">
+              <div className="flex flex-col justify-between gap-3 border-b border-[#EEF4F9] pb-4 md:flex-row md:items-center">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-heading text-base font-semibold text-[#17324D]">
-                      {area.name}
-                    </h2>
+                    <h2 className="font-heading text-lg font-black text-[#283746]">{area.name}</h2>
                     <ZoneBadge zoneType={area.zoneType} size="sm" />
                   </div>
-                  <p className="mt-0.5 text-xs text-[#687586]">{area.floorSection}</p>
+                  <p className="mt-0.5 text-xs text-[#5C6F82]">{area.floorSection}</p>
                 </div>
 
                 <div className="flex flex-col items-start gap-1 md:items-end">
                   <StatusBadge status={area.availabilityStatus} isStale={stale} />
-                  <div className="flex items-center gap-1.5 text-xs text-[#687586] tabular-nums">
-                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <div className="flex items-center gap-1.5 text-xs text-[#5C6F82] tabular-nums">
+                    <Clock className="h-3.5 w-3.5 text-[#356B91]" />
                     <span>
                       {area.lastCheckedAt
-                        ? `Last checked: ${formatTimestamp(area.lastCheckedAt)} (${formatRelativeTime(area.lastCheckedAt)})`
+                        ? `Checked ${formatTimestamp(area.lastCheckedAt)} (${formatRelativeTime(area.lastCheckedAt)})`
                         : 'Last checked: Not available'}
                     </span>
                   </div>
-                  {area.lastCheckedBy && (
-                    <span className="text-[11px] text-[#687586]">
-                      Updated by: {area.lastCheckedBy}
-                    </span>
-                  )}
                 </div>
               </div>
 
               {stale && (
-                <div className="mt-3 flex items-center gap-2 rounded border border-[#B98536]/40 bg-[#B98536]/10 px-3 py-2 text-xs text-[#6E4B15]">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#B98536]" />
+                <div className="mt-3 flex items-center gap-2 rounded-2xl border border-[#F0B95C] bg-[#FFF8EB] px-3.5 py-2 text-xs font-semibold text-[#8A5A12]">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-[#F0B95C]" />
                   <span>
-                    This area has not been checked in over {db.settings.staleThresholdMinutes}{' '}
-                    minutes. Please re-verify and update.
+                    Exceeds {db.settings.staleThresholdMinutes}-minute freshness window. Please re-verify.
                   </span>
                 </div>
               )}
 
               <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
                 <div className="lg:col-span-6">
-                  <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#687586]">
-                    Select New Status
+                  <span className="mb-1.5 block font-heading text-[11px] font-extrabold tracking-wider text-[#687A8D] uppercase">
+                    Select Status
                   </span>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {ALL_STATUSES.map((statusOption) => (
+                    {ALL_STATUSES.map((opt) => (
                       <button
-                        key={statusOption}
+                        key={opt.value}
                         type="button"
                         onClick={() =>
                           setSelectedStatuses((prev) => ({
                             ...prev,
-                            [area.id]: statusOption,
+                            [area.id]: opt.value,
                           }))
                         }
-                        className={`rounded border px-3 py-2 text-xs font-medium transition-colors ${
-                          draftStatus === statusOption
-                            ? 'border-[#17324D] bg-[#17324D] text-white'
-                            : 'border-[#E1E6EB] bg-[#F7F8FA] text-[#202B36] hover:bg-white'
+                        className={`tactile-btn rounded-2xl border-2 px-3 py-2 font-heading text-xs font-extrabold transition-all ${
+                          draftStatus === opt.value
+                            ? opt.activeCls
+                            : 'border-[#E6EEF6] bg-[#FAFBFD] text-[#4D6175] hover:border-[#A9D8F2]'
                         }`}
                       >
-                        {statusOption}
+                        {opt.value}
                       </button>
                     ))}
                   </div>
@@ -159,9 +153,9 @@ export const AvailabilityManagementPage: React.FC = () => {
                 <div className="lg:col-span-4">
                   <label
                     htmlFor={`note-${area.id}`}
-                    className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#687586]"
+                    className="mb-1.5 block font-heading text-[11px] font-extrabold tracking-wider text-[#687A8D] uppercase"
                   >
-                    Optional Observation Note
+                    Observation Note
                   </label>
                   <input
                     id={`note-${area.id}`}
@@ -170,8 +164,8 @@ export const AvailabilityManagementPage: React.FC = () => {
                     onChange={(e) =>
                       setNotesByArea((prev) => ({ ...prev, [area.id]: e.target.value }))
                     }
-                    placeholder="e.g., Peak pre-exam crowding checked at desk"
-                    className="w-full rounded border border-[#E1E6EB] bg-[#F7F8FA] px-3 py-2 text-xs text-[#202B36] focus:border-[#17324D] focus:bg-white focus:outline-none"
+                    placeholder="Optional note..."
+                    className="w-full rounded-2xl border border-[#DCE7F2] bg-[#FAFBFD] px-3.5 py-2 text-xs text-[#283746] focus:border-[#356B91] focus:bg-white focus:outline-none"
                   />
                 </div>
 
@@ -179,13 +173,13 @@ export const AvailabilityManagementPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleRequestUpdate(area)}
-                    className={`inline-flex w-full items-center justify-center gap-1.5 rounded px-3 py-2 text-xs font-semibold transition-colors ${
+                    className={`tactile-btn inline-flex w-full items-center justify-center gap-1.5 rounded-2xl py-2.5 font-heading text-xs font-extrabold transition-colors ${
                       hasChanged
-                        ? 'bg-[#17324D] text-white hover:bg-[#10253A]'
-                        : 'border border-[#17324D] bg-white text-[#17324D] hover:bg-[#17324D]/5'
+                        ? 'bg-[#356B91] text-white shadow-sm hover:bg-[#2A5778]'
+                        : 'border-2 border-[#356B91] bg-white text-[#356B91] hover:bg-[#EDF6FC]'
                     }`}
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>{hasChanged ? 'Save Update' : 'Re-confirm'}</span>
                   </button>
                 </div>
@@ -198,7 +192,7 @@ export const AvailabilityManagementPage: React.FC = () => {
       <ConfirmDialog
         isOpen={pendingConfirm !== null}
         title="Confirm Manual Availability Update"
-        description="Review the status change below. Confirming will update the Student Portal immediately and record this check in the Activity Log."
+        description="Confirming will update the Student Portal immediately and log this check."
         confirmLabel="Confirm Status Update"
         details={
           pendingConfirm && (
@@ -208,22 +202,13 @@ export const AvailabilityManagementPage: React.FC = () => {
                 <strong>{pendingConfirm.area.name}</strong>
               </div>
               <div>
-                <span className="text-[#687586]">Previous Status:</span>{' '}
-                <strong>{pendingConfirm.area.availabilityStatus}</strong>
-              </div>
-              <div>
                 <span className="text-[#687586]">New Status:</span>{' '}
-                <strong className="text-[#17324D]">{pendingConfirm.nextStatus}</strong>
+                <strong className="text-[#356B91]">{pendingConfirm.nextStatus}</strong>
               </div>
               <div>
                 <span className="text-[#687586]">Recorded By:</span>{' '}
                 <strong>{adminSession?.displayName || db.settings.demoAdminName}</strong>
               </div>
-              {pendingConfirm.note && (
-                <div>
-                  <span className="text-[#687586]">Note:</span> {pendingConfirm.note}
-                </div>
-              )}
             </div>
           )
         }

@@ -20,7 +20,7 @@ export interface Zone {
   floorId: string;
   name: string;
   code: ZoneCode;
-  color: string; // hex for zone background
+  color: string;
   description: string;
   isQuiet: boolean;
   allowsLaptops: boolean;
@@ -61,6 +61,8 @@ export interface Booking {
   endedAt?: string;
   cancelReason?: string;
   createdAt: string;
+  xpAwardedCheckIn?: boolean;
+  xpAwardedComplete?: boolean;
 }
 
 export interface ActiveSession {
@@ -71,26 +73,49 @@ export interface ActiveSession {
   graceExpiresAt: string;
 }
 
-export interface StudentGamificationProfile {
-  studentName: string;
-  avatarInitials: string;
-  studyStreakDays: number;
-  focusPoints: number;
-  levelTitle: string;
-  levelNumber: number;
-  levelProgressPoints: number;
-  levelTargetPoints: number;
-  achievements: AchievementBadge[];
+export interface DailyQuest {
+  id: string;
+  title: string;
+  description: string;
+  rewardPoints: number;
+  progress: number;
+  target: number;
+  completed: boolean;
 }
 
 export interface AchievementBadge {
   id: string;
   title: string;
   description: string;
-  icon: string;
+  requirementLabel: string;
+  iconKey: 'first-booking' | 'early-bird' | 'streak-5' | 'explorer' | 'champion' | 'consistent' | 'scholar' | 'master';
   points: number;
   unlocked: boolean;
   unlockedAt?: string;
+}
+
+export interface StudentLevelTier {
+  level: number;
+  title: string;
+  minPoints: number;
+  nextPoints: number;
+}
+
+export interface StudentGamificationProfile {
+  studentName: string;
+  avatarInitials: string;
+  studyStreakDays: number;
+  focusPoints: number;
+  completedSessions: number;
+  totalStudyMinutes: number;
+  preferredZoneType: 'Silent Reading' | 'Individual Study' | 'Laptop Zone' | 'Group Discussion';
+  exploredZoneIds: string[];
+  levelTitle: string;
+  levelNumber: number;
+  levelProgressPoints: number;
+  levelTargetPoints: number;
+  achievements: AchievementBadge[];
+  dailyQuests: DailyQuest[];
 }
 
 export interface SeatFinderDatabase {

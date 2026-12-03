@@ -1,13 +1,28 @@
 import React, {
-  createContext, useContext, useState, useCallback, useEffect, useRef
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
 } from 'react';
 import type {
-  Floor, Zone, Seat, Booking, SeatFinderDatabase,
-  SeatStatus, SeatPreferenceFilter, StudentGamificationProfile
+  AchievementBadge,
+  Booking,
+  Floor,
+  Seat,
+  SeatFinderDatabase,
+  SeatPreferenceFilter,
+  SeatStatus,
+  StudentGamificationProfile,
+  Zone,
 } from '../types/seatFinder';
 import {
-  loadSeatFinderDatabase, saveSeatFinderDatabase,
-  generateBookingRef, resetSeatFinderDatabase
+  computeLevelFromPoints,
+  generateBookingRef,
+  loadSeatFinderDatabase,
+  resetSeatFinderDatabase,
+  saveSeatFinderDatabase,
 } from '../services/seatFinderStorage';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -30,20 +45,32 @@ interface SeatFinderContextValue {
   availableCount: number;
   occupiedCount: number;
   reservedCount: number;
+  unavailableCount: number;
   totalCount: number;
+
+  // Achievement unlock notification
+  recentAchievementUnlock: AchievementBadge | null;
+  dismissAchievementUnlock: () => void;
 
   // Student actions
   selectFloor: (id: string) => void;
   selectZone: (id: string | null) => void;
   selectSeat: (id: string | null) => void;
   setStudentName: (name: string) => void;
+  updateStudentProfile: (updates: {
+    studentName?: string;
+    preferredZoneType?: StudentGamificationProfile['preferredZoneType'];
+  }) => void;
   setPreferenceFilter: (f: SeatPreferenceFilter) => void;
-  createBooking: (seatId: string, durationMins: number) => { success: boolean; booking?: Booking; error?: string };
+  createBooking: (
+    seatId: string,
+    durationMins: number,
+    customStartTimeIso?: string
+  ) => { success: boolean; booking?: Booking; error?: string };
   cancelBooking: (bookingId: string, reason: string) => void;
   checkIn: (bookingId: string) => void;
   endSession: (bookingId: string) => void;
-  awardFocusPoints: (pts: number) => void;
-  unlockAchievement: (id: string) => void;
+  markZoneExplored: (zoneId: string) => void;
   currentStudentBookings: Booking[];
 
   // Helpers
@@ -74,7 +101,6 @@ interface SeatFinderContextValue {
   findBestSeat: (filter: SeatPreferenceFilter) => Seat | null;
 }
 
-// ── Context ────────────────────────────────────────────────────────────────
 const SeatFinderContext = createContext<SeatFinderContextValue | null>(null);
 
 export function useSeatFinder(): SeatFinderContextValue {
@@ -86,42 +112,58 @@ export function useSeatFinder(): SeatFinderContextValue {
 // ── Provider ───────────────────────────────────────────────────────────────
 export function SeatFinderProvider({ children }: { children: React.ReactNode }) {
   const [db, setDbRaw] = useState<SeatFinderDatabase>(() => loadSeatFinderDatabase());
-  const [selectedFloorId, setSelectedFloorId] = useState<string | null>(null);
-  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
-  const [selectedSeatId, setSelectedSeatId] = useState<string | null>(null);
-  const [currentStudentName, setStudentNameState] = useState('Demo Student');
+  const [selectedFloorId, setSelectedFloorId] = useState<string | null>('fl-g');
+  const [selectedZoneId, setSelectedZoneId] = useState<string | null>('z-ga');
+  const [selectedSeatId, setSelectedSeatId] = useState<string | null>('seat-A03');
   const [preferenceFilter, setPreferenceFilterState] = useState<SeatPreferenceFilter>({});
   const [remainingMs, setRemainingMs] = useState<Record<string, number>>({});
+  const [recentAchievementUnlock, setRecentAchievementUnlock] = useState<AchievementBadge | null>(null);
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Init selected floor to first active floor
-  useEffect(() => {
-    if (!selectedFloorId && db.floors.length > 0) {
-      const first = [...db.floors].sort((a, b) => a.order - b.order).find(f => f.isActive);
-      if (first) setSelectedFloorId(first.id);
-    }
-  }, [db.floors, selectedFloorId]);
+  const currentStudentName = db.gamification.studentName || 'Student';
 
-  // ── Persist ──────────────────────────────────────────────────────────────
   const setDb = useCallback((updater: (prev: SeatFinderDatabase) => SeatFinderDatabase) => {
-    setDbRaw(prev => {
+    setDbRaw((prev) => {
       const next = updater(prev);
       saveSeatFinderDatabase(next);
       return next;
     });
   }, []);
 
-  // ── Countdown ticker ─────────────────────────────────────────────────────
+  // Cross-tab sync between Student & Admin portals
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'lpu_seat_finder_db_v2') {
+        setDbRaw(loadSeatFinderDatabase());
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  // Init selected floor & zone cleanly
+  useEffect(() => {
+    if (!selectedFloorId && db.floors.length > 0) {
+      const first = [...db.floors].sort((a, b) => a.order - b.order).find((f) => f.isActive);
+      if (first) {
+        setSelectedFloorId(first.id);
+        const firstZone = db.zones.find((z) => z.floorId === first.id);
+        if (firstZone) setSelectedZoneId(firstZone.id);
+      }
+    }
+  }, [db.floors, db.zones, selectedFloorId]);
+
+  // Countdown ticker for active sessions
   useEffect(() => {
     const tick = () => {
       const now = Date.now();
-      const active = db.bookings.filter(b => b.status === 'active' && b.checkedInAt);
+      const active = db.bookings.filter((b) => b.status === 'active' && b.checkedInAt);
       if (active.length === 0) {
         setRemainingMs({});
         return;
       }
       const map: Record<string, number> = {};
-      active.forEach(b => {
+      active.forEach((b) => {
         const end = new Date(b.endTime).getTime();
         map[b.id] = Math.max(0, end - now);
       });
@@ -129,295 +171,620 @@ export function SeatFinderProvider({ children }: { children: React.ReactNode }) 
     };
     tick();
     tickRef.current = setInterval(tick, 1000);
-    return () => { if (tickRef.current) clearInterval(tickRef.current); };
+    return () => {
+      if (tickRef.current) clearInterval(tickRef.current);
+    };
   }, [db.bookings]);
 
-  // ── Auto-expire sessions ─────────────────────────────────────────────────
+  // Auto-expire past grace window
   useEffect(() => {
-    const grace = 10 * 60 * 1000; // 10-minute grace
+    const grace = 10 * 60 * 1000;
     const now = Date.now();
-    const toExpire = db.bookings.filter(b => {
+    const toExpire = db.bookings.filter((b) => {
       if (b.status !== 'active') return false;
       const end = new Date(b.endTime).getTime();
       return now > end + grace;
     });
     if (toExpire.length === 0) return;
-    setDb(prev => {
-      const bookings = prev.bookings.map(b => {
-        if (toExpire.find(e => e.id === b.id)) {
-          return { ...b, status: 'completed' as const, endedAt: new Date().toISOString() };
-        }
-        return b;
-      });
-      const expiredSeatIds = new Set(toExpire.map(b => b.seatId));
-      const seats = prev.seats.map(s => {
-        if (expiredSeatIds.has(s.id) && s.status === 'reserved') {
-          return { ...s, status: 'available' as const, lastUpdatedAt: new Date().toISOString(), lastUpdatedBy: 'auto-expire' as const };
-        }
-        return s;
-      });
+
+    setDb((prev) => {
+      const bookings = prev.bookings.map((b) =>
+        toExpire.find((e) => e.id === b.id)
+          ? { ...b, status: 'completed' as const, endedAt: new Date().toISOString() }
+          : b
+      );
+      const expiredSeatIds = new Set(toExpire.map((b) => b.seatId));
+      const seats = prev.seats.map((s) =>
+        expiredSeatIds.has(s.id) && (s.status === 'reserved' || s.status === 'occupied')
+          ? {
+              ...s,
+              status: 'available' as const,
+              lastUpdatedAt: new Date().toISOString(),
+              lastUpdatedBy: 'auto-expire' as const,
+            }
+          : s
+      );
       return { ...prev, bookings, seats };
     });
-  }, []); // only on mount
+  }, [db.bookings, setDb]);
 
-  // ── Computed ─────────────────────────────────────────────────────────────
-  const availableCount = db.seats.filter(s => s.status === 'available').length;
-  const occupiedCount  = db.seats.filter(s => s.status === 'occupied').length;
-  const reservedCount  = db.seats.filter(s => s.status === 'reserved').length;
-  const totalCount     = db.seats.length;
+  // Computed counts
+  const availableCount = db.seats.filter((s) => s.status === 'available').length;
+  const occupiedCount = db.seats.filter((s) => s.status === 'occupied').length;
+  const reservedCount = db.seats.filter((s) => s.status === 'reserved').length;
+  const unavailableCount = db.seats.filter((s) => s.status === 'unavailable').length;
+  const totalCount = db.seats.length;
 
-  const currentStudentBookings = db.bookings.filter(b => b.studentName === currentStudentName);
+  const currentStudentBookings = db.bookings.filter(
+    (b) => b.studentName === currentStudentName || b.studentName === 'Demo Student' || b.studentName === 'Student'
+  );
 
-  // ── Helpers ───────────────────────────────────────────────────────────────
-  const getSeat  = useCallback((id: string) => db.seats.find(s => s.id === id), [db.seats]);
-  const getZone  = useCallback((id: string) => db.zones.find(z => z.id === id), [db.zones]);
-  const getFloor = useCallback((id: string) => db.floors.find(f => f.id === id), [db.floors]);
+  // Helpers
+  const getSeat = useCallback((id: string) => db.seats.find((s) => s.id === id), [db.seats]);
+  const getZone = useCallback((id: string) => db.zones.find((z) => z.id === id), [db.zones]);
+  const getFloor = useCallback((id: string) => db.floors.find((f) => f.id === id), [db.floors]);
 
   const getZonesByFloor = useCallback(
-    (floorId: string) => db.zones.filter(z => z.floorId === floorId),
+    (floorId: string) => db.zones.filter((z) => z.floorId === floorId),
     [db.zones]
   );
 
   const getSeatsByZone = useCallback(
     (zoneId: string, filter?: SeatPreferenceFilter) => {
-      let seats = db.seats.filter(s => s.zoneId === zoneId);
-      if (filter?.power) seats = seats.filter(s => s.facilities.power);
-      if (filter?.window) seats = seats.filter(s => s.facilities.window);
-      if (filter?.quiet) seats = seats.filter(s => s.facilities.quiet);
-      if (filter?.group) seats = seats.filter(s => s.facilities.groupTable);
+      let seats = db.seats.filter((s) => s.zoneId === zoneId);
+      if (filter?.power) seats = seats.filter((s) => s.facilities.power);
+      if (filter?.window) seats = seats.filter((s) => s.facilities.window);
+      if (filter?.quiet) seats = seats.filter((s) => s.facilities.quiet);
+      if (filter?.group) seats = seats.filter((s) => s.facilities.groupTable);
       return seats.sort((a, b) => a.seatNumber.localeCompare(b.seatNumber));
     },
     [db.seats]
   );
 
-  const findBestSeat = useCallback((filter: SeatPreferenceFilter): Seat | null => {
-    let candidates = db.seats.filter(s => s.status === 'available');
-    if (filter.floorId) {
-      const zoneIds = db.zones.filter(z => z.floorId === filter.floorId).map(z => z.id);
-      candidates = candidates.filter(s => zoneIds.includes(s.zoneId));
-    }
-    if (filter.zoneId) candidates = candidates.filter(s => s.zoneId === filter.zoneId);
-    if (filter.power)  candidates = candidates.filter(s => s.facilities.power);
-    if (filter.window) candidates = candidates.filter(s => s.facilities.window);
-    if (filter.quiet)  candidates = candidates.filter(s => s.facilities.quiet);
-    if (filter.group)  candidates = candidates.filter(s => s.facilities.groupTable);
-    return candidates[0] ?? null;
-  }, [db.seats, db.zones]);
+  const findBestSeat = useCallback(
+    (filter: SeatPreferenceFilter): Seat | null => {
+      let candidates = db.seats.filter((s) => s.status === 'available');
+      if (filter.floorId) {
+        const zoneIds = db.zones.filter((z) => z.floorId === filter.floorId).map((z) => z.id);
+        candidates = candidates.filter((s) => zoneIds.includes(s.zoneId));
+      }
+      if (filter.zoneId) candidates = candidates.filter((s) => s.zoneId === filter.zoneId);
+      if (filter.power) candidates = candidates.filter((s) => s.facilities.power);
+      if (filter.window) candidates = candidates.filter((s) => s.facilities.window);
+      if (filter.quiet) candidates = candidates.filter((s) => s.facilities.quiet);
+      if (filter.group) candidates = candidates.filter((s) => s.facilities.groupTable);
+      // Prefer Ground Floor Silent Reading seats first when available
+      const sorted = [...candidates].sort((a, b) => {
+        if (a.zoneId === 'z-ga' && b.zoneId !== 'z-ga') return -1;
+        if (b.zoneId === 'z-ga' && a.zoneId !== 'z-ga') return 1;
+        return a.seatNumber.localeCompare(b.seatNumber);
+      });
+      return sorted[0] ?? null;
+    },
+    [db.seats, db.zones]
+  );
 
-  // ── Student actions ───────────────────────────────────────────────────────
-  const selectFloor = useCallback((id: string) => {
-    setSelectedFloorId(id);
-    setSelectedZoneId(null);
-    setSelectedSeatId(null);
-  }, []);
+  // Selection actions
+  const selectFloor = useCallback(
+    (id: string) => {
+      setSelectedFloorId(id);
+      const firstZone = db.zones.find((z) => z.floorId === id);
+      setSelectedZoneId(firstZone ? firstZone.id : null);
+      if (firstZone) {
+        const firstAvail = db.seats.find((s) => s.zoneId === firstZone.id && s.status === 'available');
+        const firstAny = db.seats.find((s) => s.zoneId === firstZone.id);
+        setSelectedSeatId(firstAvail?.id ?? firstAny?.id ?? null);
+      } else {
+        setSelectedSeatId(null);
+      }
+    },
+    [db.zones, db.seats]
+  );
 
-  const selectZone = useCallback((id: string | null) => {
-    setSelectedZoneId(id);
-    setSelectedSeatId(null);
-  }, []);
+  const selectZone = useCallback(
+    (id: string | null) => {
+      setSelectedZoneId(id);
+      if (id) {
+        const firstAvail = db.seats.find((s) => s.zoneId === id && s.status === 'available');
+        const firstAny = db.seats.find((s) => s.zoneId === id);
+        setSelectedSeatId(firstAvail?.id ?? firstAny?.id ?? null);
+      }
+    },
+    [db.seats]
+  );
 
   const selectSeat = useCallback((id: string | null) => {
     setSelectedSeatId(id);
   }, []);
 
-  const setStudentName = useCallback((name: string) => {
-    setStudentNameState(name);
-  }, []);
+  const setStudentName = useCallback(
+    (name: string) => {
+      const clean = name.trim() || 'Student';
+      const parts = clean.split(/\s+/);
+      const initials =
+        parts.length >= 2
+          ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+          : clean.slice(0, 2).toUpperCase();
+      setDb((prev) => ({
+        ...prev,
+        gamification: {
+          ...prev.gamification,
+          studentName: clean,
+          avatarInitials: initials,
+        },
+      }));
+    },
+    [setDb]
+  );
+
+  const updateStudentProfile = useCallback(
+    (updates: {
+      studentName?: string;
+      preferredZoneType?: StudentGamificationProfile['preferredZoneType'];
+    }) => {
+      setDb((prev) => {
+        const nextName = updates.studentName?.trim() || prev.gamification.studentName;
+        const parts = nextName.split(/\s+/);
+        const initials =
+          parts.length >= 2
+            ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
+            : nextName.slice(0, 2).toUpperCase();
+        return {
+          ...prev,
+          gamification: {
+            ...prev.gamification,
+            studentName: nextName,
+            avatarInitials: initials,
+            preferredZoneType: updates.preferredZoneType ?? prev.gamification.preferredZoneType,
+          },
+        };
+      });
+    },
+    [setDb]
+  );
 
   const setPreferenceFilter = useCallback((f: SeatPreferenceFilter) => {
     setPreferenceFilterState(f);
   }, []);
 
-  const createBooking = useCallback((seatId: string, durationMins: number): { success: boolean; booking?: Booking; error?: string } => {
-    const seat = db.seats.find(s => s.id === seatId);
-    if (!seat) return { success: false, error: 'Seat not found.' };
-    if (seat.status !== 'available') return { success: false, error: `This seat is currently ${seat.status}.` };
+  const dismissAchievementUnlock = useCallback(() => {
+    setRecentAchievementUnlock(null);
+  }, []);
 
-    // Check student doesn't already have an active/upcoming booking
-    const conflict = db.bookings.find(
-      b => b.studentName === currentStudentName && (b.status === 'upcoming' || b.status === 'active')
-    );
-    if (conflict) return { success: false, error: 'You already have an active or upcoming booking. Please end or cancel it first.' };
+  // Helper to apply XP & evaluate milestone unlocks cleanly inside a DB transition
+  const applyGamificationProgress = (
+    gam: StudentGamificationProfile,
+    addedPoints: number,
+    addedSessions: number,
+    addedMinutes: number
+  ): { nextGam: StudentGamificationProfile; newlyUnlocked: AchievementBadge | null } => {
+    const newPoints = gam.focusPoints + addedPoints;
+    const newSessions = gam.completedSessions + addedSessions;
+    const newMinutes = gam.totalStudyMinutes + addedMinutes;
+    const lvl = computeLevelFromPoints(newPoints);
 
-    const now = new Date();
-    const endTime = new Date(now.getTime() + durationMins * 60000);
-    const booking: Booking = {
-      id: `bk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      seatId,
-      studentName: currentStudentName,
-      sessionDurationMins: durationMins,
-      startTime: now.toISOString(),
-      endTime: endTime.toISOString(),
-      bookingRef: generateBookingRef(),
-      status: 'upcoming',
-      createdAt: now.toISOString(),
-    };
+    let newlyUnlocked: AchievementBadge | null = null;
+    let bonusPoints = 0;
 
-    setDb(prev => ({
-      ...prev,
-      bookings: [...prev.bookings, booking],
-      seats: prev.seats.map(s =>
-        s.id === seatId ? { ...s, status: 'reserved', lastUpdatedAt: now.toISOString(), lastUpdatedBy: 'admin' } : s
-      ),
-    }));
-    return { success: true, booking };
-  }, [db, currentStudentName, setDb]);
+    const updatedAchievements = gam.achievements.map((ach) => {
+      if (ach.unlocked) return ach;
+      let shouldUnlock = false;
+      if (ach.id === 'ach-focus-champion' && newPoints >= 500) shouldUnlock = true;
+      if (ach.id === 'ach-consistent-learner' && newSessions >= 15) shouldUnlock = true;
+      if (ach.id === 'ach-campus-scholar' && newMinutes >= 1500) shouldUnlock = true;
+      if (ach.id === 'ach-master-explorer' && lvl.levelNumber >= 5) shouldUnlock = true;
 
-  const cancelBooking = useCallback((bookingId: string, reason: string) => {
-    setDb(prev => {
-      const bk = prev.bookings.find(b => b.id === bookingId);
-      if (!bk) return prev;
-      return {
-        ...prev,
-        bookings: prev.bookings.map(b =>
-          b.id === bookingId ? { ...b, status: 'cancelled', cancelReason: reason, endedAt: new Date().toISOString() } : b
-        ),
-        seats: prev.seats.map(s =>
-          s.id === bk.seatId && s.status === 'reserved'
-            ? { ...s, status: 'available', lastUpdatedAt: new Date().toISOString(), lastUpdatedBy: 'admin' }
-            : s
-        ),
-      };
-    });
-  }, [setDb]);
-
-  const checkIn = useCallback((bookingId: string) => {
-    setDb(prev => ({
-      ...prev,
-      bookings: prev.bookings.map(b =>
-        b.id === bookingId
-          ? { ...b, status: 'active', checkedInAt: new Date().toISOString() }
-          : b
-      ),
-    }));
-  }, [setDb]);
-
-  const endSession = useCallback((bookingId: string) => {
-    setDb(prev => {
-      const bk = prev.bookings.find(b => b.id === bookingId);
-      if (!bk) return prev;
-      return {
-        ...prev,
-        bookings: prev.bookings.map(b =>
-          b.id === bookingId ? { ...b, status: 'completed', endedAt: new Date().toISOString() } : b
-        ),
-        seats: prev.seats.map(s =>
-          s.id === bk.seatId
-            ? { ...s, status: 'available', lastUpdatedAt: new Date().toISOString(), lastUpdatedBy: 'auto-expire' }
-            : s
-        ),
-      };
-    });
-  }, [setDb]);
-
-  const awardFocusPoints = useCallback((pts: number) => {
-    setDb(prev => {
-      const newPoints = prev.gamification.focusPoints + pts;
-      const newProgress = prev.gamification.levelProgressPoints + pts;
-      let newLevel = prev.gamification.levelNumber;
-      let newTitle = prev.gamification.levelTitle;
-      if (newProgress >= prev.gamification.levelTargetPoints) {
-        newLevel += 1;
-        newTitle = 'Library Master';
+      if (shouldUnlock) {
+        const unlockedBadge = { ...ach, unlocked: true, unlockedAt: new Date().toISOString() };
+        if (!newlyUnlocked) newlyUnlocked = unlockedBadge;
+        bonusPoints += ach.points;
+        return unlockedBadge;
       }
-      return {
-        ...prev,
-        gamification: {
-          ...prev.gamification,
-          focusPoints: newPoints,
-          levelProgressPoints: newProgress,
-          levelNumber: newLevel,
-          levelTitle: newTitle,
-        },
-      };
+      return ach;
     });
-  }, [setDb]);
 
-  const unlockAchievement = useCallback((id: string) => {
-    setDb(prev => ({
-      ...prev,
-      gamification: {
-        ...prev.gamification,
-        achievements: prev.gamification.achievements.map(a =>
-          a.id === id ? { ...a, unlocked: true, unlockedAt: new Date().toISOString() } : a
-        ),
+    const finalPoints = newPoints + bonusPoints;
+    const finalLevel = computeLevelFromPoints(finalPoints);
+
+    return {
+      nextGam: {
+        ...gam,
+        focusPoints: finalPoints,
+        completedSessions: newSessions,
+        totalStudyMinutes: newMinutes,
+        ...finalLevel,
+        achievements: updatedAchievements,
       },
-    }));
-  }, [setDb]);
+      newlyUnlocked,
+    };
+  };
 
-  // ── Admin actions ─────────────────────────────────────────────────────────
-  const updateSeatStatus = useCallback((seatId: string, status: SeatStatus, note?: string) => {
-    setDb(prev => ({
-      ...prev,
-      seats: prev.seats.map(s =>
-        s.id === seatId
-          ? { ...s, status, maintenanceNote: note ?? s.maintenanceNote, lastUpdatedAt: new Date().toISOString(), lastUpdatedBy: 'admin' }
-          : s
-      ),
-    }));
-  }, [setDb]);
+  const markZoneExplored = useCallback(
+    (zoneId: string) => {
+      setDb((prev) => {
+        const alreadyVisited = prev.gamification.exploredZoneIds.includes(zoneId);
+        const explored = alreadyVisited
+          ? prev.gamification.exploredZoneIds
+          : [...prev.gamification.exploredZoneIds, zoneId];
 
-  const addFloor = useCallback((f: Omit<Floor, 'id'>) => {
-    setDb(prev => ({ ...prev, floors: [...prev.floors, { ...f, id: `fl-${Date.now()}` }] }));
-  }, [setDb]);
+        let addedPts = 0;
+        const nextQuests = prev.gamification.dailyQuests.map((q) => {
+          if (q.id === 'quest-explore-zone' && !q.completed && explored.length >= 2) {
+            addedPts = q.rewardPoints;
+            return { ...q, progress: 1, completed: true };
+          }
+          return q;
+        });
 
-  const updateFloor = useCallback((id: string, updates: Partial<Floor>) => {
-    setDb(prev => ({ ...prev, floors: prev.floors.map(f => f.id === id ? { ...f, ...updates } : f) }));
-  }, [setDb]);
+        if (alreadyVisited && addedPts === 0) return prev;
 
-  const deleteFloor = useCallback((id: string) => {
-    setDb(prev => ({
-      ...prev,
-      floors: prev.floors.filter(f => f.id !== id),
-      zones: prev.zones.filter(z => z.floorId !== id),
-      seats: prev.seats.filter(s => !prev.zones.filter(z => z.floorId === id).map(z => z.id).includes(s.zoneId)),
-    }));
-  }, [setDb]);
+        const { nextGam } = applyGamificationProgress(
+          { ...prev.gamification, exploredZoneIds: explored, dailyQuests: nextQuests },
+          addedPts,
+          0,
+          0
+        );
+        return { ...prev, gamification: nextGam };
+      });
+    },
+    [setDb]
+  );
 
-  const addZone = useCallback((z: Omit<Zone, 'id'>) => {
-    setDb(prev => ({ ...prev, zones: [...prev.zones, { ...z, id: `z-${Date.now()}` }] }));
-  }, [setDb]);
+  // Create booking with conflict & duplicate validation
+  const createBooking = useCallback(
+    (
+      seatId: string,
+      durationMins: number,
+      customStartTimeIso?: string
+    ): { success: boolean; booking?: Booking; error?: string } => {
+      const seat = db.seats.find((s) => s.id === seatId);
+      if (!seat) return { success: false, error: 'Seat not found in library registry.' };
+      if (seat.status !== 'available') {
+        return {
+          success: false,
+          error: `Seat ${seat.seatNumber} is currently ${seat.status}. Please pick an available green seat.`,
+        };
+      }
 
-  const updateZone = useCallback((id: string, updates: Partial<Zone>) => {
-    setDb(prev => ({ ...prev, zones: prev.zones.map(z => z.id === id ? { ...z, ...updates } : z) }));
-  }, [setDb]);
+      const start = customStartTimeIso ? new Date(customStartTimeIso) : new Date();
+      const startMs = start.getTime();
+      const endMs = startMs + durationMins * 60000;
+      const endTime = new Date(endMs);
 
-  const deleteZone = useCallback((id: string) => {
-    setDb(prev => ({
-      ...prev,
-      zones: prev.zones.filter(z => z.id !== id),
-      seats: prev.seats.filter(s => s.zoneId !== id),
-    }));
-  }, [setDb]);
+      // Prevent duplicate active/upcoming booking for the student
+      const studentConflict = db.bookings.find(
+        (b) =>
+          (b.studentName === currentStudentName || b.studentName === 'Student') &&
+          (b.status === 'upcoming' || b.status === 'active')
+      );
+      if (studentConflict) {
+        return {
+          success: false,
+          error: `You already have an ${studentConflict.status} reservation (${studentConflict.bookingRef}). Check in, finish, or cancel it in My Bookings first.`,
+        };
+      }
 
-  const addSeat = useCallback((s: Omit<Seat, 'id' | 'lastUpdatedAt' | 'lastUpdatedBy'>) => {
-    setDb(prev => ({
-      ...prev,
-      seats: [...prev.seats, { ...s, id: `seat-${Date.now()}`, lastUpdatedAt: new Date().toISOString(), lastUpdatedBy: 'admin' }],
-    }));
-  }, [setDb]);
+      // Prevent overlapping time bookings on the same seat
+      const seatOverlap = db.bookings.find((b) => {
+        if (b.seatId !== seatId) return false;
+        if (b.status !== 'upcoming' && b.status !== 'active') return false;
+        const bStart = new Date(b.startTime).getTime();
+        const bEnd = new Date(b.endTime).getTime();
+        return startMs < bEnd && endMs > bStart;
+      });
+      if (seatOverlap) {
+        return {
+          success: false,
+          error: `Seat ${seat.seatNumber} already has an overlapping booking during that time slot.`,
+        };
+      }
 
-  const updateSeat = useCallback((id: string, updates: Partial<Seat>) => {
-    setDb(prev => ({
-      ...prev,
-      seats: prev.seats.map(s => s.id === id ? { ...s, ...updates, lastUpdatedAt: new Date().toISOString(), lastUpdatedBy: 'admin' } : s),
-    }));
-  }, [setDb]);
+      const now = new Date();
+      const booking: Booking = {
+        id: `bk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        seatId,
+        studentName: currentStudentName,
+        sessionDurationMins: durationMins,
+        startTime: start.toISOString(),
+        endTime: endTime.toISOString(),
+        bookingRef: generateBookingRef(),
+        status: 'upcoming',
+        createdAt: now.toISOString(),
+      };
 
-  const deleteSeat = useCallback((id: string) => {
-    setDb(prev => ({ ...prev, seats: prev.seats.filter(s => s.id !== id) }));
-  }, [setDb]);
+      setDb((prev) => {
+        let questBonus = 0;
+        const nextQuests = prev.gamification.dailyQuests.map((q) => {
+          if (q.id === 'quest-book-seat' && !q.completed) {
+            questBonus = q.rewardPoints;
+            return { ...q, progress: 1, completed: true };
+          }
+          return q;
+        });
 
-  const adminCancelBooking = useCallback((bookingId: string, reason: string) => {
-    cancelBooking(bookingId, reason);
-  }, [cancelBooking]);
+        const { nextGam } = applyGamificationProgress(
+          { ...prev.gamification, dailyQuests: nextQuests },
+          questBonus,
+          0,
+          0
+        );
+
+        return {
+          ...prev,
+          bookings: [...prev.bookings, booking],
+          seats: prev.seats.map((s) =>
+            s.id === seatId
+              ? { ...s, status: 'reserved', lastUpdatedAt: now.toISOString(), lastUpdatedBy: 'admin' }
+              : s
+          ),
+          gamification: nextGam,
+        };
+      });
+
+      return { success: true, booking };
+    },
+    [db.seats, db.bookings, currentStudentName, setDb]
+  );
+
+  const cancelBooking = useCallback(
+    (bookingId: string, reason: string) => {
+      setDb((prev) => {
+        const bk = prev.bookings.find((b) => b.id === bookingId);
+        if (!bk || bk.status === 'cancelled' || bk.status === 'completed') return prev;
+        return {
+          ...prev,
+          bookings: prev.bookings.map((b) =>
+            b.id === bookingId
+              ? {
+                  ...b,
+                  status: 'cancelled',
+                  cancelReason: reason,
+                  endedAt: new Date().toISOString(),
+                }
+              : b
+          ),
+          seats: prev.seats.map((s) =>
+            s.id === bk.seatId && (s.status === 'reserved' || s.status === 'occupied')
+              ? {
+                  ...s,
+                  status: 'available',
+                  lastUpdatedAt: new Date().toISOString(),
+                  lastUpdatedBy: 'admin',
+                }
+              : s
+          ),
+        };
+      });
+    },
+    [setDb]
+  );
+
+  const checkIn = useCallback(
+    (bookingId: string) => {
+      setDb((prev) => {
+        const bk = prev.bookings.find((b) => b.id === bookingId);
+        if (!bk || bk.status !== 'upcoming') return prev;
+        const ptsToAward = bk.xpAwardedCheckIn ? 0 : 25;
+        const { nextGam } = applyGamificationProgress(prev.gamification, ptsToAward, 0, 0);
+
+        return {
+          ...prev,
+          bookings: prev.bookings.map((b) =>
+            b.id === bookingId
+              ? {
+                  ...b,
+                  status: 'active',
+                  checkedInAt: new Date().toISOString(),
+                  xpAwardedCheckIn: true,
+                }
+              : b
+          ),
+          seats: prev.seats.map((s) =>
+            s.id === bk.seatId
+              ? { ...s, status: 'occupied', lastUpdatedAt: new Date().toISOString(), lastUpdatedBy: 'system' }
+              : s
+          ),
+          gamification: nextGam,
+        };
+      });
+    },
+    [setDb]
+  );
+
+  const endSession = useCallback(
+    (bookingId: string) => {
+      let unlockedBadgeToNotify: AchievementBadge | null = null;
+      setDb((prev) => {
+        const bk = prev.bookings.find((b) => b.id === bookingId);
+        if (!bk || bk.status !== 'active') return prev;
+
+        const sessionPts = bk.xpAwardedComplete ? 0 : bk.sessionDurationMins >= 60 ? 50 : 30;
+        let questBonus = 0;
+
+        const nextQuests = prev.gamification.dailyQuests.map((q) => {
+          if (q.id === 'quest-complete-session' && !q.completed) {
+            questBonus = q.rewardPoints;
+            return { ...q, progress: 1, completed: true };
+          }
+          return q;
+        });
+
+        const { nextGam, newlyUnlocked } = applyGamificationProgress(
+          { ...prev.gamification, dailyQuests: nextQuests },
+          sessionPts + questBonus,
+          bk.xpAwardedComplete ? 0 : 1,
+          bk.xpAwardedComplete ? 0 : bk.sessionDurationMins
+        );
+        unlockedBadgeToNotify = newlyUnlocked;
+
+        return {
+          ...prev,
+          bookings: prev.bookings.map((b) =>
+            b.id === bookingId
+              ? {
+                  ...b,
+                  status: 'completed',
+                  endedAt: new Date().toISOString(),
+                  xpAwardedComplete: true,
+                }
+              : b
+          ),
+          seats: prev.seats.map((s) =>
+            s.id === bk.seatId
+              ? {
+                  ...s,
+                  status: 'available',
+                  lastUpdatedAt: new Date().toISOString(),
+                  lastUpdatedBy: 'auto-expire',
+                }
+              : s
+          ),
+          gamification: nextGam,
+        };
+      });
+
+      setTimeout(() => {
+        if (unlockedBadgeToNotify) {
+          setRecentAchievementUnlock(unlockedBadgeToNotify);
+        }
+      }, 150);
+    },
+    [setDb]
+  );
+
+  // Admin actions
+  const updateSeatStatus = useCallback(
+    (seatId: string, status: SeatStatus, note?: string) => {
+      setDb((prev) => ({
+        ...prev,
+        seats: prev.seats.map((s) =>
+          s.id === seatId
+            ? {
+                ...s,
+                status,
+                maintenanceNote: note !== undefined ? note : s.maintenanceNote,
+                lastUpdatedAt: new Date().toISOString(),
+                lastUpdatedBy: 'admin',
+              }
+            : s
+        ),
+      }));
+    },
+    [setDb]
+  );
+
+  const addFloor = useCallback(
+    (f: Omit<Floor, 'id'>) => {
+      setDb((prev) => ({ ...prev, floors: [...prev.floors, { ...f, id: `fl-${Date.now()}` }] }));
+    },
+    [setDb]
+  );
+
+  const updateFloor = useCallback(
+    (id: string, updates: Partial<Floor>) => {
+      setDb((prev) => ({
+        ...prev,
+        floors: prev.floors.map((f) => (f.id === id ? { ...f, ...updates } : f)),
+      }));
+    },
+    [setDb]
+  );
+
+  const deleteFloor = useCallback(
+    (id: string) => {
+      setDb((prev) => {
+        const zIds = prev.zones.filter((z) => z.floorId === id).map((z) => z.id);
+        return {
+          ...prev,
+          floors: prev.floors.filter((f) => f.id !== id),
+          zones: prev.zones.filter((z) => z.floorId !== id),
+          seats: prev.seats.filter((s) => !zIds.includes(s.zoneId)),
+        };
+      });
+    },
+    [setDb]
+  );
+
+  const addZone = useCallback(
+    (z: Omit<Zone, 'id'>) => {
+      setDb((prev) => ({ ...prev, zones: [...prev.zones, { ...z, id: `z-${Date.now()}` }] }));
+    },
+    [setDb]
+  );
+
+  const updateZone = useCallback(
+    (id: string, updates: Partial<Zone>) => {
+      setDb((prev) => ({
+        ...prev,
+        zones: prev.zones.map((z) => (z.id === id ? { ...z, ...updates } : z)),
+      }));
+    },
+    [setDb]
+  );
+
+  const deleteZone = useCallback(
+    (id: string) => {
+      setDb((prev) => ({
+        ...prev,
+        zones: prev.zones.filter((z) => z.id !== id),
+        seats: prev.seats.filter((s) => s.zoneId !== id),
+      }));
+    },
+    [setDb]
+  );
+
+  const addSeat = useCallback(
+    (s: Omit<Seat, 'id' | 'lastUpdatedAt' | 'lastUpdatedBy'>) => {
+      setDb((prev) => ({
+        ...prev,
+        seats: [
+          ...prev.seats,
+          {
+            ...s,
+            id: `seat-${Date.now()}`,
+            lastUpdatedAt: new Date().toISOString(),
+            lastUpdatedBy: 'admin',
+          },
+        ],
+      }));
+    },
+    [setDb]
+  );
+
+  const updateSeat = useCallback(
+    (id: string, updates: Partial<Seat>) => {
+      setDb((prev) => ({
+        ...prev,
+        seats: prev.seats.map((s) =>
+          s.id === id
+            ? { ...s, ...updates, lastUpdatedAt: new Date().toISOString(), lastUpdatedBy: 'admin' }
+            : s
+        ),
+      }));
+    },
+    [setDb]
+  );
+
+  const deleteSeat = useCallback(
+    (id: string) => {
+      setDb((prev) => ({ ...prev, seats: prev.seats.filter((s) => s.id !== id) }));
+    },
+    [setDb]
+  );
+
+  const adminCancelBooking = useCallback(
+    (bookingId: string, reason: string) => {
+      cancelBooking(bookingId, reason);
+    },
+    [cancelBooking]
+  );
 
   const resetAll = useCallback(() => {
     const seed = resetSeatFinderDatabase();
     setDbRaw(seed);
-    setSelectedFloorId(null);
-    setSelectedZoneId(null);
-    setSelectedSeatId(null);
+    setSelectedFloorId('fl-g');
+    setSelectedZoneId('z-ga');
+    setSelectedSeatId('seat-A03');
   }, []);
 
   const value: SeatFinderContextValue = {
@@ -425,6 +792,7 @@ export function SeatFinderProvider({ children }: { children: React.ReactNode }) 
     zones: db.zones,
     seats: db.seats,
     bookings: db.bookings,
+    gamification: db.gamification,
     selectedFloorId,
     selectedZoneId,
     selectedSeatId,
@@ -433,16 +801,21 @@ export function SeatFinderProvider({ children }: { children: React.ReactNode }) 
     availableCount,
     occupiedCount,
     reservedCount,
+    unavailableCount,
     totalCount,
+    recentAchievementUnlock,
+    dismissAchievementUnlock,
     selectFloor,
     selectZone,
     selectSeat,
     setStudentName,
+    updateStudentProfile,
     setPreferenceFilter,
     createBooking,
     cancelBooking,
     checkIn,
     endSession,
+    markZoneExplored,
     currentStudentBookings,
     getSeat,
     getZone,
@@ -451,20 +824,19 @@ export function SeatFinderProvider({ children }: { children: React.ReactNode }) 
     getZonesByFloor,
     remainingMs,
     updateSeatStatus,
-    addFloor, updateFloor, deleteFloor,
-    addZone, updateZone, deleteZone,
-    addSeat, updateSeat, deleteSeat,
+    addFloor,
+    updateFloor,
+    deleteFloor,
+    addZone,
+    updateZone,
+    deleteZone,
+    addSeat,
+    updateSeat,
+    deleteSeat,
     adminCancelBooking,
     resetAll,
     findBestSeat,
-    gamification: db.gamification,
-    awardFocusPoints,
-    unlockAchievement,
   };
 
-  return (
-    <SeatFinderContext.Provider value={value}>
-      {children}
-    </SeatFinderContext.Provider>
-  );
+  return <SeatFinderContext.Provider value={value}>{children}</SeatFinderContext.Provider>;
 }

@@ -2,30 +2,36 @@
 
 @layer base {
   :root {
-    --color-navy: #17324D;
-    --color-muted-blue: #416784;
-    --color-bg: #F7F8FA;
-    --color-surface: #FFFFFF;
-    --color-text: #202B36;
-    --color-text-secondary: #687586;
-    --color-border: #E1E6EB;
-    --color-available: #3E8064;
-    --color-moderate: #B98536;
-    --color-busy: #B95B5B;
-    --color-not-checked: #858D98;
+    --color-sky: #A9D8F2;
+    --color-ocean: #356B91;
+    --color-mint: #A9DDBD;
+    --color-cream: #FFF5E6;
+    --color-peach: #FFC9A8;
+    --color-lavender: #D9CBF4;
+    --color-yellow: #FFE69A;
+    --color-white: #FFFFFF;
+    --color-ink: #283746;
+    --color-muted: #5C6F82;
+    --color-border: #E6ECF2;
+
+    --color-available: #56B985;
+    --color-occupied: #E87979;
+    --color-reserved: #F0B95C;
+    --color-unavailable: #A3AAB4;
   }
 
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #F7F8FA;
-    color: #202B36;
+    background: linear-gradient(145deg, #EDF6FC 0%, #FFF7EB 48%, #F1F8F5 100%);
+    background-attachment: fixed;
+    color: #283746;
     line-height: 1.5;
     margin: 0;
   }
 
-  h1, h2, h3, h4, .font-heading {
-    font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.015em;
+  h1, h2, h3, h4, .font-heading, button, .font-cozy {
+    font-family: 'Nunito', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.01em;
   }
 }
 
@@ -33,7 +39,35 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* High-craft motion keyframes */
+/* Cozy Campus World Cards & Surfaces */
+.cozy-card {
+  background: #FFFFFF;
+  border: 1.5px solid #E5EEF6;
+  border-radius: 20px;
+  box-shadow: 0 8px 24px -6px rgba(53, 107, 145, 0.10), 0 2px 6px rgba(40, 55, 70, 0.04);
+}
+
+.cozy-card-soft {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 100%);
+  border: 1.5px solid #E5EEF6;
+  border-radius: 20px;
+  box-shadow: 0 10px 28px -8px rgba(53, 107, 145, 0.12);
+}
+
+.cozy-sidebar-bg {
+  background: linear-gradient(180deg, #2D3F70 0%, #35588A 55%, #2D4A76 100%);
+}
+
+/* Gentle floating motion */
+@keyframes cozyFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
 @keyframes fadeInUp {
   from {
     opacity: 0;
@@ -48,7 +82,7 @@
 @keyframes scaleIn {
   from {
     opacity: 0;
-    transform: scale(0.96) translateY(6px);
+    transform: scale(0.95) translateY(6px);
   }
   to {
     opacity: 1;
@@ -98,24 +132,28 @@
     transform: scale(1);
   }
   45% {
-    transform: scale(1.28);
+    transform: scale(1.22);
   }
   100% {
     transform: scale(1);
   }
 }
 
+.animate-cozy-float {
+  animation: cozyFloat 4.2s ease-in-out infinite;
+}
+
 .animate-page-enter {
-  animation: fadeInUp 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeInUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-card-enter {
-  animation: fadeInUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(var(--stagger, 0) * 55ms);
+  animation: fadeInUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 50ms);
 }
 
 .animate-modal-in {
-  animation: scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: scaleIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-toast-in {
@@ -127,7 +165,7 @@
 }
 
 .animate-pulse-ring {
-  animation: pulseRing 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  animation: pulseRing 2.1s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
 .animate-pop {
@@ -137,32 +175,67 @@
 .interactive-lift {
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.2s ease,
-    background-color 0.2s ease;
+    border-color 0.2s ease;
 }
 
 .interactive-lift:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px -8px rgba(23, 50, 77, 0.14);
-}
-
-.interactive-lift:active {
-  transform: translateY(0) scale(0.992);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px -6px rgba(53, 107, 145, 0.16);
 }
 
 .tactile-btn {
   transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease,
-    box-shadow 0.16s ease;
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .tactile-btn:active:not(:disabled) {
   transform: scale(0.97);
 }
 
+/* Custom cozy scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(53, 107, 145, 0.22);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(53, 107, 145, 0.38);
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-full {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border-color: #d1d5db !important;
+  }
+
+  .print-break-inside-avoid {
+    break-inside: avoid;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .animate-cozy-float,
   .animate-page-enter,
   .animate-card-enter,
   .animate-modal-in,
@@ -172,62 +245,8 @@
   .animate-pop {
     animation: none !important;
   }
-
   .interactive-lift,
   .tactile-btn {
     transition: none !important;
-  }
-}
-
-/* Custom subtle scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #F7F8FA;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
-}
-
-/* Print-friendly fallback styling */
-@media print {
-  body {
-    background: #FFFFFF !important;
-    color: #000000 !important;
-    font-size: 11pt;
-  }
-
-  .no-print {
-    display: none !important;
-  }
-
-  .print-only {
-    display: block !important;
-  }
-
-  .print-break-inside-avoid {
-    break-inside: avoid;
-  }
-
-  aside,
-  header,
-  nav {
-    display: none !important;
-  }
-
-  main {
-    padding: 0 !important;
-    margin: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
   }
 }

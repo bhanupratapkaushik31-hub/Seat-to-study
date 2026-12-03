@@ -1,54 +1,45 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle,
-  ArrowRight,
-  BookOpen,
-  CheckSquare,
+  Armchair,
   Clock,
   History,
-  Info,
   MapPin,
   MessageSquare,
   Monitor,
+  Plus,
 } from 'lucide-react';
 import { useStudySpace } from '../../context/StudySpaceContext';
+import { useSeatFinder } from '../../context/SeatFinderContext';
 import type { AvailabilityStatus, StudyArea } from '../../types/studySpace';
 import { formatRelativeTime, formatTimeOnly, isStatusStale } from '../../utils/formatters';
-import { StatusBadge } from '../../components/StatusBadge';
-import { ZoneBadge } from '../../components/ZoneBadge';
+import { LibrarianManagerIllustration } from '../../components/cozy/CozyIllustrations';
+import { IsometricLibraryWorld } from '../../components/cozy/IsometricLibraryWorld';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { useCountUp } from '../../hooks/useCountUp';
 
 export const AdminDashboardPage: React.FC = () => {
-  const { db, updateAreaStatus, adminSession } = useStudySpace();
+  const { db, updateAreaStatus } = useStudySpace();
+  const {
+    floors,
+    zones,
+    seats,
+    availableCount,
+    occupiedCount,
+    reservedCount,
+    selectedFloorId,
+    selectedZoneId,
+    selectFloor,
+    selectZone,
+    selectSeat,
+  } = useSeatFinder();
+
   const [quickTarget, setQuickTarget] = useState<{
     area: StudyArea;
     nextStatus: AvailabilityStatus;
   } | null>(null);
 
-  const counts = {
-    total: db.areas.length,
-    available: db.areas.filter((a) => a.availabilityStatus === 'Available').length,
-    moderate: db.areas.filter((a) => a.availabilityStatus === 'Moderate').length,
-    busy: db.areas.filter((a) => a.availabilityStatus === 'Busy').length,
-    notChecked: db.areas.filter((a) => a.availabilityStatus === 'Not Checked').length,
-    pendingFeedback: db.feedback.filter((f) => f.status === 'Pending').length,
-    staleCount: db.areas.filter((a) =>
-      isStatusStale(a.availabilityStatus, a.lastCheckedAt, db.settings.staleThresholdMinutes)
-    ).length,
-  };
-
-  const animTotal = useCountUp(counts.total);
-  const animAvailable = useCountUp(counts.available);
-  const animModerate = useCountUp(counts.moderate);
-  const animBusy = useCountUp(counts.busy);
-  const animNotChecked = useCountUp(counts.notChecked);
-  const animPendingFeedback = useCountUp(counts.pendingFeedback);
-
-  const recentUpdates = db.activityLog
-    .filter((entry) => entry.actionType === 'STATUS_UPDATED')
-    .slice(0, 4);
+  const pendingFeedback = db.feedback.filter((f) => f.status === 'Pending').length;
+  const recentActivity = db.activityLog.slice(0, 5);
 
   const handleConfirmQuickUpdate = () => {
     if (!quickTarget) return;
@@ -57,159 +48,196 @@ export const AdminDashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#E1E6EB] pb-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#416784]">
-            Demonstration Operational Data
-          </p>
-          <h1 className="mt-1 font-heading text-2xl font-semibold text-[#17324D]">
-            Library Admin Overview
-          </h1>
-          <p className="mt-1 text-sm text-[#687586]">
-            Live prototype summary across registered study areas, manual status updates, and
-            student feedback.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to="/admin/floor-monitor"
-            className="inline-flex items-center gap-1.5 rounded bg-[#17324D] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#10253A]"
-          >
-            <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Interactive Floor Monitor</span>
-          </Link>
-          <Link
-            to="/admin/bookings"
-            className="inline-flex items-center gap-1.5 rounded border border-[#E1E6EB] bg-white px-3.5 py-2 text-xs font-medium text-[#202B36] hover:bg-[#F7F8FA]"
-          >
-            <BookOpen className="h-3.5 w-3.5 text-[#416784]" aria-hidden="true" />
-            <span>Booking Management</span>
-          </Link>
-          <Link
-            to="/admin/availability"
-            className="inline-flex items-center gap-1.5 rounded border border-[#E1E6EB] bg-white px-3.5 py-2 text-xs font-medium text-[#202B36] hover:bg-[#F7F8FA]"
-          >
-            <CheckSquare className="h-3.5 w-3.5 text-[#416784]" aria-hidden="true" />
-            <span>Update Availability</span>
-          </Link>
-          <Link
-            to="/admin/areas/new"
-            className="inline-flex items-center gap-1.5 rounded border border-[#E1E6EB] bg-white px-3.5 py-2 text-xs font-medium text-[#202B36] hover:bg-[#F7F8FA]"
-          >
-            <MapPin className="h-3.5 w-3.5 text-[#416784]" aria-hidden="true" />
-            <span>Add Study Area</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* KPI Metrics Grid (Calculated directly from database) */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <div className="interactive-lift rounded-md border border-[#E1E6EB] bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#687586]">
-            Total Areas
-          </p>
-          <p className="mt-2 font-heading text-2xl font-bold text-[#17324D] tabular-nums">
-            {animTotal}
-          </p>
-        </div>
-        <div className="interactive-lift rounded-md border border-[#E1E6EB] bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#3E8064]">
-            Available
-          </p>
-          <p className="mt-2 font-heading text-2xl font-bold text-[#2D614B] tabular-nums">
-            {animAvailable}
-          </p>
-        </div>
-        <div className="interactive-lift rounded-md border border-[#E1E6EB] bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#B98536]">
-            Moderate
-          </p>
-          <p className="mt-2 font-heading text-2xl font-bold text-[#8D6220] tabular-nums">
-            {animModerate}
-          </p>
-        </div>
-        <div className="interactive-lift rounded-md border border-[#E1E6EB] bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#B95B5B]">
-            Busy
-          </p>
-          <p className="mt-2 font-heading text-2xl font-bold text-[#8F4040] tabular-nums">
-            {animBusy}
-          </p>
-        </div>
-        <div className="interactive-lift rounded-md border border-[#E1E6EB] bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#858D98]">
-            Not Checked
-          </p>
-          <p className="mt-2 font-heading text-2xl font-bold text-[#555E69] tabular-nums">
-            {animNotChecked}
-          </p>
-        </div>
-        <div className="interactive-lift rounded-md border border-[#E1E6EB] bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#416784]">
-            Pending Feedback
-          </p>
-          <p className="mt-2 font-heading text-2xl font-bold text-[#17324D] tabular-nums">
-            {animPendingFeedback}
-          </p>
-        </div>
-      </div>
-
-      {/* Stale warning if any */}
-      {counts.staleCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#B98536]/40 bg-[#B98536]/10 px-4 py-3 text-xs text-[#6E4B15]">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 shrink-0 text-[#B98536]" aria-hidden="true" />
-            <span>
-              <strong>{counts.staleCount}</strong> study{' '}
-              {counts.staleCount === 1 ? 'area has' : 'areas have'} exceeded the{' '}
-              {db.settings.staleThresholdMinutes}-minute update window and show a stale-data
-              warning to students.
+    <div className="animate-page-enter space-y-6">
+      {/* Welcome Banner with Librarian Illustration */}
+      <section className="relative overflow-hidden rounded-[28px] border-2 border-[#DCEAF6] bg-gradient-to-r from-[#E4F2FC] via-[#FFF6EB] to-[#EAF7F0] p-6 shadow-md sm:p-7">
+        <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <span className="inline-block rounded-full bg-white/85 px-3 py-1 font-heading text-xs font-extrabold text-[#356B91] shadow-xs">
+              Library Operations Control Centre
             </span>
+            <h1 className="mt-2.5 font-heading text-2xl font-black text-[#283746] sm:text-3xl">
+              Welcome Back, Library Manager!
+            </h1>
+            <p className="mt-1.5 text-sm text-[#4D6175]">
+              Monitor study areas, bookings and seat availability in real time across every floor.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <Link
+                to="/admin/floor-monitor"
+                className="tactile-btn inline-flex items-center gap-1.5 rounded-2xl bg-[#356B91] px-4 py-2 font-heading text-xs font-extrabold text-white shadow-sm hover:bg-[#2A5778]"
+              >
+                <Monitor className="h-3.5 w-3.5" />
+                <span>Open Floor Monitor</span>
+              </Link>
+              <Link
+                to="/admin/areas/new"
+                className="tactile-btn inline-flex items-center gap-1.5 rounded-2xl border border-[#DCE7F2] bg-white px-4 py-2 font-heading text-xs font-extrabold text-[#283746] hover:bg-[#F4F9FD]"
+              >
+                <Plus className="h-3.5 w-3.5 text-[#56B985]" />
+                <span>Add Study Area</span>
+              </Link>
+            </div>
           </div>
-          <Link
-            to="/admin/availability"
-            className="font-semibold text-[#17324D] underline underline-offset-2"
-          >
-            Review Availability →
-          </Link>
-        </div>
-      )}
 
-      {/* Area Status Overview with Quick Update */}
-      <section className="overflow-hidden rounded-md border border-[#E1E6EB] bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E1E6EB] px-5 py-3.5">
+          <div className="flex justify-center lg:col-span-5 lg:justify-end">
+            <LibrarianManagerIllustration className="h-40 w-auto" />
+          </div>
+        </div>
+      </section>
+
+      {/* 5 Colourful Metric Cards */}
+      <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="rounded-3xl border-2 border-[#FFE69A] bg-[#FFFDF4] p-4 shadow-xs">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFE69A] text-[#8F6014]">
+            <MapPin className="h-4 w-4" />
+          </div>
+          <p className="mt-2 text-xs font-bold text-[#6E5C3A]">Total Areas</p>
+          <p className="font-heading text-2xl font-black text-[#283746] tabular-nums">
+            {db.areas.length}
+          </p>
+        </div>
+
+        <div className="rounded-3xl border-2 border-[#A9DDBD] bg-[#F2FBF6] p-4 shadow-xs">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#A9DDBD] text-[#216643]">
+            <Armchair className="h-4 w-4" />
+          </div>
+          <p className="mt-2 text-xs font-bold text-[#3D6A52]">Available Seats</p>
+          <p className="font-heading text-2xl font-black text-[#56B985] tabular-nums">
+            {availableCount}
+          </p>
+        </div>
+
+        <div className="rounded-3xl border-2 border-[#F8D6D6] bg-[#FFF5F5] p-4 shadow-xs">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFC9A8] text-[#9A3B3B]">
+            <Armchair className="h-4 w-4" />
+          </div>
+          <p className="mt-2 text-xs font-bold text-[#7A4A4A]">Occupied Seats</p>
+          <p className="font-heading text-2xl font-black text-[#E87979] tabular-nums">
+            {occupiedCount}
+          </p>
+        </div>
+
+        <div className="rounded-3xl border-2 border-[#FAE4BE] bg-[#FFF9ED] p-4 shadow-xs">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFE69A] text-[#946312]">
+            <Armchair className="h-4 w-4" />
+          </div>
+          <p className="mt-2 text-xs font-bold text-[#7A6338]">Reserved Seats</p>
+          <p className="font-heading text-2xl font-black text-[#F0B95C] tabular-nums">
+            {reservedCount}
+          </p>
+        </div>
+
+        <div className="col-span-2 rounded-3xl border-2 border-[#D9CBF4] bg-[#FAF8FF] p-4 shadow-xs sm:col-span-1">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D9CBF4] text-[#533D8B]">
+            <MessageSquare className="h-4 w-4" />
+          </div>
+          <p className="mt-2 text-xs font-bold text-[#5C4E7D]">Pending Feedback</p>
+          <p className="font-heading text-2xl font-black text-[#283746] tabular-nums">
+            {pendingFeedback}
+          </p>
+        </div>
+      </section>
+
+      {/* Live Floor Monitor Preview + Recent Activity */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section className="cozy-card p-5 lg:col-span-7">
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <h2 className="font-heading text-lg font-black text-[#283746]">
+                Live Floor Monitor
+              </h2>
+              <p className="text-xs text-[#5C6F82]">
+                Miniature preview of Ground Floor Silent Reading Zone
+              </p>
+            </div>
+            <Link
+              to="/admin/floor-monitor"
+              className="tactile-btn rounded-xl border border-[#DCE7F2] bg-[#F4F9FD] px-3 py-1.5 font-heading text-xs font-extrabold text-[#356B91] hover:bg-[#E7F3FC]"
+            >
+              View Full Map →
+            </Link>
+          </div>
+
+          <IsometricLibraryWorld
+            floors={floors}
+            zones={zones}
+            seats={seats}
+            selectedFloorId={selectedFloorId || 'fl-g'}
+            selectedZoneId={selectedZoneId || 'z-ga'}
+            selectedSeatId={null}
+            onSelectFloor={selectFloor}
+            onSelectZone={selectZone}
+            onSelectSeat={(seat) => selectSeat(seat.id)}
+            showControls={false}
+            compactPreview
+          />
+        </section>
+
+        <section className="cozy-card p-5 lg:col-span-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-heading text-lg font-black text-[#283746]">Recent Activity</h2>
+            <Link
+              to="/admin/activity"
+              className="font-heading text-xs font-bold text-[#356B91] hover:underline"
+            >
+              Full Log
+            </Link>
+          </div>
+
+          <div className="space-y-2.5">
+            {recentActivity.map((entry) => (
+              <div
+                key={entry.id}
+                className="flex items-start gap-3 rounded-2xl border border-[#EEF4F9] bg-[#FAFBFD] p-3 text-xs"
+              >
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#A9D8F2]/40 text-[#356B91]">
+                  <History className="h-3.5 w-3.5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="font-heading font-extrabold text-[#283746]">{entry.targetName}</p>
+                  <p className="text-[11px] text-[#5C6F82]">{entry.summary}</p>
+                  <p className="mt-0.5 text-[10px] text-[#8595A6]">
+                    {formatRelativeTime(entry.timestamp)}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* Quick Area Status Overview */}
+      <section className="cozy-card overflow-hidden p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-heading text-base font-semibold text-[#17324D]">
-              Area Status Overview &amp; Quick Update
+            <h2 className="font-heading text-lg font-black text-[#283746]">
+              Study Area Quick Availability Controls
             </h2>
-            <p className="text-xs text-[#687586]">
-              Select a status to trigger a confirmed update. All changes sync immediately to the
-              Student Portal.
+            <p className="text-xs text-[#5C6F82]">
+              Update area-level occupancy indicators shown in the Student Directory.
             </p>
           </div>
           <Link
-            to="/admin/areas"
-            className="text-xs font-medium text-[#416784] hover:text-[#17324D]"
+            to="/admin/availability"
+            className="font-heading text-xs font-extrabold text-[#356B91] hover:underline"
           >
-            Manage All Areas →
+            Detailed Availability Manager →
           </Link>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#E1E6EB] bg-[#F7F8FA] text-[11px] font-semibold uppercase tracking-wider text-[#687586]">
-                <th className="px-4 py-3">Study Area</th>
-                <th className="px-4 py-3">Zone</th>
-                <th className="px-4 py-3">Current Status</th>
-                <th className="px-4 py-3">Last Checked</th>
-                <th className="px-4 py-3">Quick Status Action</th>
+              <tr className="border-b border-[#E5EEF6] text-[11px] font-bold tracking-wider text-[#687A8D] uppercase">
+                <th className="py-2.5 pr-4">Study Area</th>
+                <th className="py-2.5 pr-4">Zone</th>
+                <th className="py-2.5 pr-4">Status</th>
+                <th className="py-2.5 pr-4">Last Checked</th>
+                <th className="py-2.5 text-right">Quick Set</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E1E6EB]">
+            <tbody className="divide-y divide-[#EEF4F9]">
               {db.areas.map((area) => {
                 const stale = isStatusStale(
                   area.availabilityStatus,
@@ -217,47 +245,45 @@ export const AdminDashboardPage: React.FC = () => {
                   db.settings.staleThresholdMinutes
                 );
                 return (
-                  <tr key={area.id} className="hover:bg-[#F7F8FA]/60">
-                    <td className="px-4 py-3">
-                      <Link
-                        to={`/admin/areas/${area.id}/edit`}
-                        className="font-semibold text-[#17324D] hover:underline"
+                  <tr key={area.id} className="hover:bg-[#F7FBFF]">
+                    <td className="py-3 pr-4 font-heading font-extrabold text-[#283746]">
+                      {area.name}
+                    </td>
+                    <td className="py-3 pr-4 text-[#5C6F82]">{area.zoneType}</td>
+                    <td className="py-3 pr-4">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-heading text-[11px] font-extrabold ${
+                          area.availabilityStatus === 'Available'
+                            ? 'bg-[#E5F7EE] text-[#28734D]'
+                            : area.availabilityStatus === 'Moderate'
+                              ? 'bg-[#FFF5E2] text-[#A46B17]'
+                              : area.availabilityStatus === 'Busy'
+                                ? 'bg-[#FFF0F0] text-[#B44141]'
+                                : 'bg-[#F1F5F9] text-[#64748B]'
+                        }`}
                       >
-                        {area.name}
-                      </Link>
-                      <div className="text-[11px] text-[#687586]">{area.floorSection}</div>
+                        {area.availabilityStatus}
+                        {stale && ' (Stale)'}
+                      </span>
                     </td>
-                    <td className="px-4 py-3">
-                      <ZoneBadge zoneType={area.zoneType} size="sm" />
+                    <td className="py-3 pr-4 text-[#5C6F82] tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3 w-3 text-[#356B91]" />
+                        {area.lastCheckedAt ? formatTimeOnly(area.lastCheckedAt) : 'Not checked'}
+                      </span>
                     </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={area.availabilityStatus} isStale={stale} size="sm" />
-                    </td>
-                    <td className="px-4 py-3 text-[#687586] tabular-nums">
-                      {area.lastCheckedAt ? (
-                        <div>
-                          <div className="font-medium text-[#202B36]">
-                            {formatTimeOnly(area.lastCheckedAt)}
-                          </div>
-                          <div className="text-[11px]">{formatRelativeTime(area.lastCheckedAt)}</div>
-                        </div>
-                      ) : (
-                        <span>Not available</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-1">
+                    <td className="py-3 text-right">
+                      <div className="inline-flex flex-wrap justify-end gap-1">
                         {(['Available', 'Moderate', 'Busy', 'Not Checked'] as AvailabilityStatus[]).map(
                           (st) => (
                             <button
                               key={st}
                               type="button"
-                              disabled={area.availabilityStatus === st}
                               onClick={() => setQuickTarget({ area, nextStatus: st })}
-                              className={`rounded border px-2 py-1 text-[11px] font-medium transition-colors ${
+                              className={`rounded-xl px-2.5 py-1 font-heading text-[11px] font-bold transition-colors ${
                                 area.availabilityStatus === st
-                                  ? 'cursor-default border-[#17324D] bg-[#17324D] text-white'
-                                  : 'border-[#E1E6EB] bg-white text-[#202B36] hover:bg-[#F7F8FA]'
+                                  ? 'bg-[#356B91] text-white'
+                                  : 'border border-[#DCE7F2] bg-white text-[#4D6175] hover:bg-[#EDF6FC]'
                               }`}
                             >
                               {st}
@@ -274,147 +300,15 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Bottom Grid: Recent Activity + Recent Status Updates + Feedback */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <section className="rounded-md border border-[#E1E6EB] bg-white p-5">
-          <div className="flex items-center justify-between border-b border-[#E1E6EB] pb-3">
-            <div className="flex items-center gap-2">
-              <History className="h-4 w-4 text-[#416784]" aria-hidden="true" />
-              <h2 className="font-heading text-base font-semibold text-[#17324D]">
-                Recent Activity
-              </h2>
-            </div>
-            <Link
-              to="/admin/activity"
-              className="text-xs font-medium text-[#416784] hover:text-[#17324D]"
-            >
-              View full log →
-            </Link>
-          </div>
-
-          <div className="mt-3 divide-y divide-[#E1E6EB]">
-            {db.activityLog.slice(0, 5).map((entry) => (
-              <div key={entry.id} className="py-2.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-[#202B36]">{entry.summary}</span>
-                  <span className="shrink-0 text-[11px] text-[#687586] tabular-nums">
-                    {formatRelativeTime(entry.timestamp)}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-[11px] text-[#687586]">Actor: {entry.actor}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-md border border-[#E1E6EB] bg-white p-5">
-          <div className="flex items-center justify-between border-b border-[#E1E6EB] pb-3">
-            <div className="flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-[#416784]" aria-hidden="true" />
-              <h2 className="font-heading text-base font-semibold text-[#17324D]">
-                Latest Student Feedback
-              </h2>
-            </div>
-            <Link
-              to="/admin/feedback"
-              className="text-xs font-medium text-[#416784] hover:text-[#17324D]"
-            >
-              Manage queue →
-            </Link>
-          </div>
-
-          {db.feedback.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#687586]">
-              No student feedback has been submitted in this session yet.
-              <div className="mt-2">
-                <Link
-                  to="/student/feedback"
-                  className="inline-flex items-center gap-1 font-medium text-[#17324D] hover:underline"
-                >
-                  Test feedback flow in Student Portal
-                  <ArrowRight className="h-3 w-3" />
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-3 divide-y divide-[#E1E6EB]">
-              {db.feedback.slice(0, 4).map((fb) => (
-                <div key={fb.id} className="py-2.5 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#202B36]">
-                      {fb.id} · {fb.areaName}
-                    </span>
-                    <span
-                      className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${
-                        fb.status === 'Pending'
-                          ? 'border-[#B98536]/35 bg-[#B98536]/10 text-[#8D6220]'
-                          : fb.status === 'Reviewed'
-                            ? 'border-[#416784]/30 bg-[#416784]/10 text-[#2E4D66]'
-                            : 'border-[#3E8064]/30 bg-[#3E8064]/10 text-[#2D614B]'
-                      }`}
-                    >
-                      {fb.status}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[#687586] line-clamp-1">{fb.description}</p>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {recentUpdates.length > 0 && (
-            <div className="mt-4 flex items-center gap-2 border-t border-[#E1E6EB] pt-3 text-[11px] text-[#687586]">
-              <Clock className="h-3.5 w-3.5 text-[#416784]" />
-              <span>
-                Last status update: <strong>{recentUpdates[0].targetName}</strong> (
-                {formatRelativeTime(recentUpdates[0].timestamp)})
-              </span>
-            </div>
-          )}
-        </section>
-      </div>
-
-      <div className="flex items-center gap-2 text-xs text-[#687586]">
-        <Info className="h-3.5 w-3.5 text-[#416784]" />
-        <span>
-          All counts and logs above are demonstration operational data computed from local
-          prototype records.
-        </span>
-      </div>
-
-      {/* Confirmation Dialog for Quick Update */}
       <ConfirmDialog
-        isOpen={quickTarget !== null}
-        title="Confirm Availability Status Update"
-        description="Please verify this manual area-level availability change before publishing to the Student Portal."
-        confirmLabel="Confirm & Publish Update"
-        details={
-          quickTarget && (
-            <div className="space-y-1.5">
-              <div>
-                <span className="text-[#687586]">Area:</span>{' '}
-                <strong>{quickTarget.area.name}</strong>
-              </div>
-              <div>
-                <span className="text-[#687586]">Transition:</span>{' '}
-                <strong>{quickTarget.area.availabilityStatus}</strong> →{' '}
-                <strong className="text-[#17324D]">{quickTarget.nextStatus}</strong>
-              </div>
-              <div>
-                <span className="text-[#687586]">Updated by:</span>{' '}
-                <strong>{adminSession?.displayName || db.settings.demoAdminName}</strong>
-              </div>
-              <div>
-                <span className="text-[#687586]">Timestamp:</span>{' '}
-                <strong>
-                  {quickTarget.nextStatus === 'Not Checked'
-                    ? 'Cleared (Not available)'
-                    : 'Current system date & time'}
-                </strong>
-              </div>
-            </div>
-          )
+        isOpen={!!quickTarget}
+        title="Confirm Availability Update"
+        description={
+          quickTarget
+            ? `Update "${quickTarget.area.name}" from ${quickTarget.area.availabilityStatus} to ${quickTarget.nextStatus}?`
+            : ''
         }
+        confirmLabel="Confirm Update"
         onConfirm={handleConfirmQuickUpdate}
         onCancel={() => setQuickTarget(null)}
       />
