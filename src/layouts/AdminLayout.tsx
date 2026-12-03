@@ -18,20 +18,17 @@ import {
   X,
 } from 'lucide-react';
 import { useStudySpace } from '../context/StudySpaceContext';
-import {
-  CampusCornerIllustration,
-  CozyBrandEmblem,
-} from '../components/cozy/CozyIllustrations';
+import { ArchitecturalLogoMark } from '../components/architectural/ArchitecturalVisuals';
 
 const ADMIN_NAV = [
-  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin', label: 'Operations Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/floor-monitor', label: 'Floor Monitor', icon: Monitor },
   { to: '/admin/bookings', label: 'Booking Management', icon: BookOpen },
   { to: '/admin/availability', label: 'Availability Management', icon: CheckSquare },
-  { to: '/admin/areas', label: 'Study Areas', icon: MapPin },
-  { to: '/admin/feedback', label: 'Feedback', icon: MessageSquare },
+  { to: '/admin/areas', label: 'Manage Study Areas', icon: MapPin },
+  { to: '/admin/feedback', label: 'Feedback Management', icon: MessageSquare },
   { to: '/admin/activity', label: 'Activity Log', icon: History },
-  { to: '/admin/settings', label: 'Settings', icon: Settings },
+  { to: '/admin/settings', label: 'Admin Settings', icon: Settings },
 ];
 
 export const AdminLayout: React.FC = () => {
@@ -51,23 +48,23 @@ export const AdminLayout: React.FC = () => {
   };
 
   const SidebarInner = (
-    <div className="flex h-full flex-col justify-between p-4 text-white select-none">
+    <div className="flex h-full flex-col justify-between p-4 text-[#F5F2EA] select-none">
       <div>
         <Link
           to="/admin"
           onClick={() => setMobileMenuOpen(false)}
-          className="mb-6 flex items-center gap-3 rounded-2xl p-1.5 focus:outline-none"
+          className="mb-6 flex items-center gap-3 rounded-xl p-1.5 focus:outline-none"
         >
-          <CozyBrandEmblem size={42} />
+          <ArchitecturalLogoMark size={38} darkSurface />
           <div>
-            <h1 className="font-heading text-base font-extrabold tracking-tight text-white">
+            <h1 className="font-heading text-sm font-bold tracking-tight text-white">
               A Seat to Study
             </h1>
-            <p className="text-[11px] font-semibold text-[#FFE69A]">Library Admin</p>
+            <p className="text-[11px] font-medium text-[#C6A66B]">Library Operations Centre</p>
           </div>
         </Link>
 
-        <nav className="space-y-1.5" aria-label="Admin Portal Navigation">
+        <nav className="space-y-1" aria-label="Admin Operations Navigation">
           {ADMIN_NAV.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -75,49 +72,43 @@ export const AdminLayout: React.FC = () => {
               end={end}
               onClick={() => setMobileMenuOpen(false)}
               className={({ isActive }) =>
-                `relative flex items-center justify-between rounded-2xl px-4 py-2.5 text-sm font-bold transition-all ${
+                `flex items-center justify-between rounded-xl px-3.5 py-2.5 font-heading text-xs font-semibold transition-colors ${
                   isActive
-                    ? 'bg-gradient-to-r from-[#5EA8E0] to-[#87C6F4] text-[#17283D] shadow-[0_6px_18px_rgba(169,216,242,0.35)]'
-                    : 'text-white/85 hover:bg-white/10 hover:text-white'
+                    ? 'bg-[#202629] text-[#56C8D8] ring-1 ring-[#56C8D8]/35'
+                    : 'text-[#A6B0B5] hover:bg-white/5 hover:text-white'
                 }`
               }
             >
-              {({ isActive }) => (
-                <>
-                  <span className="flex items-center gap-3">
-                    <Icon
-                      className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#17283D]' : 'text-[#A9D8F2]'}`}
-                    />
-                    <span>{label}</span>
-                  </span>
-                  {to === '/admin/feedback' && pendingFeedbackCount > 0 && (
-                    <span className="rounded-full bg-[#FFE69A] px-2 py-0.5 text-[10px] font-black text-[#6B4B10]">
-                      {pendingFeedbackCount}
-                    </span>
-                  )}
-                </>
+              <span className="flex items-center gap-2.5">
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{label}</span>
+              </span>
+              {to === '/admin/feedback' && pendingFeedbackCount > 0 && (
+                <span className="rounded bg-[#C6A66B] px-1.5 py-0.5 text-[10px] font-bold text-[#111416] tabular-nums">
+                  {pendingFeedbackCount}
+                </span>
               )}
             </NavLink>
           ))}
         </nav>
       </div>
 
-      <div className="mt-4 rounded-2xl border border-white/15 bg-white/10 p-3 text-center backdrop-blur-xs">
-        <CampusCornerIllustration className="mx-auto h-24 w-auto" />
-        <p className="mt-1 font-heading text-[11px] font-extrabold text-[#FFE69A] uppercase">
-          Staff Control Center
-        </p>
-        <p className="text-[10px] text-white/75">
-          All updates sync immediately with the Student Portal.
+      <div className="rounded-xl border border-white/10 bg-[#111416] p-3.5 text-[11px] text-[#9EA7AC]">
+        <div className="flex items-center gap-2 font-heading font-semibold text-[#F5F2EA]">
+          <span className="h-2 w-2 rounded-full bg-[#39A879] shadow-[0_0_8px_#39A879]" />
+          <span>Live System Status</span>
+        </div>
+        <p className="mt-1.5 leading-relaxed">
+          Status modifications sync immediately with the Student Digital Twin portal.
         </p>
       </div>
     </div>
   );
 
   return (
-    <div className="flex min-h-screen w-full text-[#283746]">
-      {/* Fixed Desktop Sidebar */}
-      <aside className="cozy-sidebar-bg no-print hidden w-[285px] shrink-0 lg:block xl:w-[305px]">
+    <div className="flex min-h-screen w-full bg-[#111416] text-[#F5F2EA]">
+      {/* Fixed Graphite Operations Sidebar */}
+      <aside className="no-print hidden w-64 shrink-0 border-r border-white/10 bg-[#161A1D] lg:block xl:w-72">
         <div className="sticky top-0 h-screen overflow-y-auto">{SidebarInner}</div>
       </aside>
 
@@ -130,20 +121,20 @@ export const AdminLayout: React.FC = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileMenuOpen(false)}
-              className="fixed inset-0 bg-[#283746]/45 backdrop-blur-xs"
+              className="fixed inset-0 bg-black/70 backdrop-blur-xs"
             />
             <motion.div
-              initial={{ x: -285 }}
+              initial={{ x: -280 }}
               animate={{ x: 0 }}
-              exit={{ x: -285 }}
+              exit={{ x: -280 }}
               transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-              className="cozy-sidebar-bg relative z-10 flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto shadow-2xl"
+              className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-white/10 bg-[#161A1D]"
             >
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close admin menu"
-                className="absolute top-3.5 right-3.5 rounded-xl bg-white/10 p-1.5 text-white"
+                className="absolute top-4 right-4 rounded-lg p-1.5 text-[#A6B0B5] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -153,49 +144,49 @@ export const AdminLayout: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* Main Content Area */}
+      {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 border-b border-[#E5EEF6] bg-white/80 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="no-print sticky top-0 z-30 border-b border-white/10 bg-[#111416]/90 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
-                aria-label="Open admin navigation"
-                className="tactile-btn inline-flex items-center justify-center rounded-xl border border-[#DCE7F2] bg-white p-2 text-[#356B91] lg:hidden"
+                aria-label="Open admin menu"
+                className="inline-flex items-center justify-center rounded-lg border border-white/12 bg-[#202629] p-2 text-[#F5F2EA] lg:hidden"
               >
-                <Menu className="h-5 w-5" />
+                <Menu className="h-4 w-4" />
               </button>
-              <span className="hidden rounded-full border border-[#FFE69A] bg-[#FFF5E6] px-3 py-1 font-heading text-xs font-extrabold text-[#6B4B10] sm:inline-flex">
-                Demonstration Operational Mode
-              </span>
+
+              <div className="hidden items-center gap-2 rounded-lg border border-[#39A879]/35 bg-[#39A879]/10 px-3 py-1 text-[11px] font-semibold text-[#39A879] sm:inline-flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#39A879]" />
+                <span>Live System Status: Operational (Demo)</span>
+              </div>
             </div>
 
             <div className="flex items-center gap-2.5">
               <Link
                 to="/student"
-                className="tactile-btn inline-flex items-center gap-1.5 rounded-2xl border border-[#DCE7F2] bg-white px-3.5 py-2 font-heading text-xs font-extrabold text-[#356B91] shadow-xs hover:bg-[#EDF6FC]"
+                className="tactile-btn inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-[#202629] px-3 py-1.5 font-heading text-xs font-semibold text-[#F5F2EA] hover:border-white/25"
               >
-                <span>Student World</span>
-                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Student Portal</span>
+                <ExternalLink className="h-3.5 w-3.5 text-[#56C8D8]" />
               </Link>
 
               <Link
                 to="/admin/feedback"
-                aria-label="Pending feedback notifications"
-                className="relative flex h-9 w-9 items-center justify-center rounded-2xl border border-[#DCE7F2] bg-[#F4F9FD] text-[#356B91]"
+                aria-label="Notifications"
+                className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-white/12 bg-[#202629] text-[#D7DDE0]"
               >
                 <Bell className="h-4 w-4" />
                 {pendingFeedbackCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 h-2.5 w-2.5 rounded-full bg-[#E87979] ring-2 ring-white" />
+                  <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-[#C6A66B]" />
                 )}
               </Link>
 
-              <div className="hidden items-center gap-2 rounded-full border border-[#DCE7F2] bg-white py-1 pr-3 pl-1.5 shadow-xs sm:inline-flex">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#56B985] text-white">
-                  <ShieldCheck className="h-4 w-4" />
-                </span>
-                <span className="font-heading text-xs font-extrabold text-[#283746]">
+              <div className="hidden items-center gap-2 rounded-lg border border-white/12 bg-[#202629] px-3 py-1.5 text-xs md:inline-flex">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#39A879]" />
+                <span className="font-heading font-semibold text-white">
                   {adminSession.displayName}
                 </span>
               </div>
@@ -203,7 +194,7 @@ export const AdminLayout: React.FC = () => {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="tactile-btn inline-flex items-center gap-1.5 rounded-2xl border border-[#F5D6D6] bg-[#FFF5F5] px-3 py-2 font-heading text-xs font-extrabold text-[#C25555] hover:bg-[#FFEAEA]"
+                className="tactile-btn inline-flex items-center gap-1.5 rounded-lg border border-[#D86D6D]/35 bg-[#D86D6D]/10 px-3 py-1.5 font-heading text-xs font-semibold text-[#F0A0A0] hover:bg-[#D86D6D]/20"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Sign Out</span>
@@ -216,8 +207,8 @@ export const AdminLayout: React.FC = () => {
           <Outlet />
         </main>
 
-        <footer className="no-print border-t border-[#E5EEF6] bg-white/75 px-4 py-3 text-center text-[11px] text-[#5C6F82]">
-          Demonstration Prototype — Seat availability and bookings use illustrative data unless verified through an approved library system.
+        <footer className="no-print border-t border-white/10 bg-[#111416] px-4 py-3 text-center text-[11px] text-[#7D878C]">
+          A Seat to Study · Library Operations Digital Twin · Illustrative Demonstration Environment
         </footer>
       </div>
     </div>

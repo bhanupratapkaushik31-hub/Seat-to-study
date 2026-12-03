@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { CheckCircle2, MessageSquarePlus, Send, Star, AlertCircle } from 'lucide-react';
-import { CozyStudentShell } from '../../components/cozy/CozyStudentShell';
+import { AlertCircle, CheckCircle2, MessageSquarePlus, Send, Star } from 'lucide-react';
+import { ArchitecturalStudentShell } from '../../components/architectural/ArchitecturalStudentShell';
 import { useStudySpace } from '../../context/StudySpaceContext';
 import type { FeedbackCategory } from '../../types/studySpace';
 import { formatTimestamp } from '../../utils/formatters';
@@ -26,11 +26,11 @@ export const StudentFeedbackDarkPage: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!areaId) {
-      setError('Please pick a study area.');
+      setError('Please select a study area.');
       return;
     }
     if (description.trim().length < 6) {
-      setError('Please add a brief note (at least 6 characters) so library staff can help.');
+      setError('Please enter at least 6 characters.');
       return;
     }
     setError('');
@@ -46,50 +46,47 @@ export const StudentFeedbackDarkPage: React.FC = () => {
   };
 
   return (
-    <CozyStudentShell>
+    <ArchitecturalStudentShell>
       <div className="animate-page-enter space-y-6">
-        <div>
-          <h1 className="font-heading text-2xl font-black text-[#283746]">
-            Library Feedback &amp; Reporting
+        <div className="border-b border-[#E2DDD2] pb-4">
+          <span className="font-heading text-[11px] font-bold tracking-widest text-[#927A55] uppercase">
+            Facility &amp; Accuracy Reporting
+          </span>
+          <h1 className="font-editorial text-3xl font-semibold text-[#111416]">
+            Library Feedback
           </h1>
-          <p className="text-xs text-[#5C6F82]">
-            Spot an outdated status, loose power socket, or unclear zone sign? Let library staff know anonymously.
-          </p>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Submission Form */}
-          <div className="cozy-card p-6 lg:col-span-7">
+          <section className="arch-surface p-6 lg:col-span-7">
             {submitted ? (
               <div className="py-10 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#A9DDBD] text-[#216643]">
-                  <CheckCircle2 className="h-8 w-8" />
-                </div>
-                <h2 className="mt-3 font-heading text-xl font-black text-[#283746]">
-                  Thank you for helping fellow explorers!
+                <CheckCircle2 className="mx-auto h-10 w-10 text-[#39A879]" />
+                <h2 className="mt-3 font-heading text-lg font-bold text-[#111416]">
+                  Feedback Logged
                 </h2>
-                <p className="mx-auto mt-1 max-w-sm text-xs text-[#5C6F82]">
-                  Your anonymous report has been logged for Library Staff review in the Admin Portal.
+                <p className="mt-1 text-xs text-[#5C666B]">
+                  Thank you. Library operations staff can review your anonymous report immediately.
                 </p>
                 <button
                   type="button"
                   onClick={() => setSubmitted(false)}
-                  className="tactile-btn mt-5 rounded-2xl bg-[#356B91] px-5 py-2.5 font-heading text-xs font-extrabold text-white"
+                  className="tactile-btn mt-4 rounded-lg bg-[#111416] px-5 py-2 font-heading text-xs font-bold text-[#F5F2EA]"
                 >
-                  Send Another Note
+                  Submit Another Report
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block font-heading text-xs font-extrabold text-[#283746]">
+                    <label className="mb-1.5 block font-heading text-xs font-bold text-[#111416]">
                       Study Area
                     </label>
                     <select
                       value={areaId}
                       onChange={(e) => setAreaId(e.target.value)}
-                      className="w-full rounded-2xl border border-[#DCE7F2] bg-[#FAFBFD] px-3.5 py-2.5 text-xs font-semibold text-[#283746] focus:border-[#356B91] focus:bg-white focus:outline-none"
+                      className="w-full rounded-lg border border-[#E2DDD2] bg-[#FAF8F3] px-3 py-2 text-xs font-medium text-[#111416] focus:border-[#927A55] focus:bg-white focus:outline-none"
                     >
                       {db.areas.map((a) => (
                         <option key={a.id} value={a.id}>
@@ -100,13 +97,13 @@ export const StudentFeedbackDarkPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block font-heading text-xs font-extrabold text-[#283746]">
+                    <label className="mb-1.5 block font-heading text-xs font-bold text-[#111416]">
                       Category
                     </label>
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value as FeedbackCategory)}
-                      className="w-full rounded-2xl border border-[#DCE7F2] bg-[#FAFBFD] px-3.5 py-2.5 text-xs font-semibold text-[#283746] focus:border-[#356B91] focus:bg-white focus:outline-none"
+                      className="w-full rounded-lg border border-[#E2DDD2] bg-[#FAF8F3] px-3 py-2 text-xs font-medium text-[#111416] focus:border-[#927A55] focus:bg-white focus:outline-none"
                     >
                       {CATEGORIES.map((c) => (
                         <option key={c} value={c}>
@@ -118,34 +115,34 @@ export const StudentFeedbackDarkPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block font-heading text-xs font-extrabold text-[#283746]">
-                    Seat Number (Optional)
+                  <label className="mb-1.5 block font-heading text-xs font-bold text-[#111416]">
+                    Seat Identifier (Optional)
                   </label>
                   <input
                     type="text"
                     value={seatCode}
                     onChange={(e) => setSeatCode(e.target.value)}
                     placeholder="e.g. A03, B06"
-                    className="w-full rounded-2xl border border-[#DCE7F2] bg-[#FAFBFD] px-3.5 py-2 text-xs font-semibold text-[#283746] focus:border-[#356B91] focus:bg-white focus:outline-none"
+                    className="w-full rounded-lg border border-[#E2DDD2] bg-[#FAF8F3] px-3 py-2 text-xs text-[#111416] focus:border-[#927A55] focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block font-heading text-xs font-extrabold text-[#283746]">
-                    What did you notice?
+                  <label className="mb-1.5 block font-heading text-xs font-bold text-[#111416]">
+                    Observations
                   </label>
                   <textarea
                     rows={4}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Share details so staff can verify or fix this area..."
-                    className="w-full resize-none rounded-2xl border border-[#DCE7F2] bg-[#FAFBFD] p-3.5 text-xs text-[#283746] focus:border-[#356B91] focus:bg-white focus:outline-none"
+                    placeholder="Describe occupancy mismatch, power issue, or signage feedback..."
+                    className="w-full resize-none rounded-lg border border-[#E2DDD2] bg-[#FAF8F3] p-3 text-xs text-[#111416] focus:border-[#927A55] focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <span className="mb-1.5 block font-heading text-xs font-extrabold text-[#283746]">
-                    Experience Rating
+                  <span className="mb-1.5 block font-heading text-xs font-bold text-[#111416]">
+                    Environment Rating
                   </span>
                   <div className="flex items-center gap-1.5">
                     {[1, 2, 3, 4, 5].map((s) => (
@@ -153,20 +150,20 @@ export const StudentFeedbackDarkPage: React.FC = () => {
                         key={s}
                         type="button"
                         onClick={() => setRating(s)}
-                        className={`rounded-xl border p-2 transition-colors ${
+                        className={`rounded-lg border p-1.5 ${
                           rating && rating >= s
-                            ? 'border-[#FFE69A] bg-[#FFF5E6] text-[#E59D2C]'
-                            : 'border-[#E6EEF6] bg-white text-[#CBD5E1]'
+                            ? 'border-[#C6A66B] bg-[#FAF8F3] text-[#C6A66B]'
+                            : 'border-[#E2DDD2] bg-white text-[#CBD5E1]'
                         }`}
                       >
-                        <Star className={`h-4 w-4 ${rating && rating >= s ? 'fill-[#F0B95C]' : ''}`} />
+                        <Star className={`h-4 w-4 ${rating && rating >= s ? 'fill-[#C6A66B]' : ''}`} />
                       </button>
                     ))}
                   </div>
                 </div>
 
                 {error && (
-                  <div className="flex items-center gap-2 rounded-xl border border-[#E87979]/50 bg-[#FFF0F0] p-2.5 text-xs font-semibold text-[#B44141]">
+                  <div className="flex items-center gap-2 rounded-lg border border-[#D86D6D]/50 bg-[#FDF1F1] p-2.5 text-xs text-[#B44141]">
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     <span>{error}</span>
                   </div>
@@ -174,21 +171,20 @@ export const StudentFeedbackDarkPage: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="tactile-btn inline-flex items-center gap-2 rounded-2xl bg-[#356B91] px-6 py-2.5 font-heading text-xs font-extrabold text-white shadow-sm hover:bg-[#2A5778]"
+                  className="tactile-btn inline-flex items-center gap-2 rounded-lg bg-[#111416] px-5 py-2.5 font-heading text-xs font-bold tracking-wider text-[#F5F2EA] uppercase hover:bg-[#202629]"
                 >
-                  <Send className="h-3.5 w-3.5" />
+                  <Send className="h-3.5 w-3.5 text-[#C6A66B]" />
                   <span>Submit Feedback</span>
                 </button>
               </form>
             )}
-          </div>
+          </section>
 
-          {/* Track Submitted Feedback */}
-          <div className="cozy-card p-6 lg:col-span-5">
-            <div className="mb-3 flex items-center gap-2">
-              <MessageSquarePlus className="h-4 w-4 text-[#356B91]" />
-              <h2 className="font-heading text-base font-black text-[#283746]">
-                Recent Community Reports ({db.feedback.length})
+          <aside className="arch-surface p-6 lg:col-span-5">
+            <div className="mb-3 flex items-center gap-2 border-b border-[#EAE6DC] pb-3">
+              <MessageSquarePlus className="h-4 w-4 text-[#927A55]" />
+              <h2 className="font-heading text-base font-bold text-[#111416]">
+                Submitted Reports ({db.feedback.length})
               </h2>
             </div>
 
@@ -198,36 +194,28 @@ export const StudentFeedbackDarkPage: React.FC = () => {
                 return (
                   <div
                     key={item.id}
-                    className="rounded-2xl border border-[#E6EEF6] bg-[#FAFBFD] p-3 text-xs"
+                    className="rounded-xl border border-[#EAE6DC] bg-[#FAF8F3] p-3 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-heading font-extrabold text-[#283746]">
+                      <span className="font-heading font-bold text-[#111416]">
                         {area?.name || 'Study Area'}
                       </span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 font-heading text-[10px] font-extrabold ${
-                          item.status === 'Resolved'
-                            ? 'bg-[#A9DDBD] text-[#216643]'
-                            : item.status === 'Reviewed'
-                              ? 'bg-[#A9D8F2] text-[#283746]'
-                              : 'bg-[#FFE69A] text-[#6B4B10]'
-                        }`}
-                      >
+                      <span className="rounded border border-[#E2DDD2] bg-white px-2 py-0.5 font-heading text-[10px] font-bold text-[#202629]">
                         {item.status}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] font-semibold text-[#356B91]">{item.category}</p>
-                    <p className="mt-1 text-[11px] text-[#5C6F82]">{item.description}</p>
-                    <p className="mt-1 text-[10px] text-[#8595A6]">
+                    <p className="mt-1 text-[11px] font-semibold text-[#927A55]">{item.category}</p>
+                    <p className="mt-1 text-[11px] text-[#414B50]">{item.description}</p>
+                    <p className="mt-1 text-[10px] text-[#6A7479]">
                       {formatTimestamp(item.submittedAt)}
                     </p>
                   </div>
                 );
               })}
             </div>
-          </div>
+          </aside>
         </div>
       </div>
-    </CozyStudentShell>
+    </ArchitecturalStudentShell>
   );
 };

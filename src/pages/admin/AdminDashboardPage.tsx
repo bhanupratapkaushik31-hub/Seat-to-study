@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Activity,
   Armchair,
   Clock,
-  History,
+  Layers,
   MapPin,
-  MessageSquare,
   Monitor,
   Plus,
 } from 'lucide-react';
@@ -13,8 +13,7 @@ import { useStudySpace } from '../../context/StudySpaceContext';
 import { useSeatFinder } from '../../context/SeatFinderContext';
 import type { AvailabilityStatus, StudyArea } from '../../types/studySpace';
 import { formatRelativeTime, formatTimeOnly, isStatusStale } from '../../utils/formatters';
-import { LibrarianManagerIllustration } from '../../components/cozy/CozyIllustrations';
-import { IsometricLibraryWorld } from '../../components/cozy/IsometricLibraryWorld';
+import { LibraryDigitalTwin3D } from '../../components/digitalTwin/LibraryDigitalTwin3D';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 export const AdminDashboardPage: React.FC = () => {
@@ -23,6 +22,8 @@ export const AdminDashboardPage: React.FC = () => {
     floors,
     zones,
     seats,
+    bookings,
+    totalCount,
     availableCount,
     occupiedCount,
     reservedCount,
@@ -38,128 +39,124 @@ export const AdminDashboardPage: React.FC = () => {
     nextStatus: AvailabilityStatus;
   } | null>(null);
 
-  const pendingFeedback = db.feedback.filter((f) => f.status === 'Pending').length;
-  const recentActivity = db.activityLog.slice(0, 5);
+  const occupancyPct =
+    totalCount > 0 ? Math.round(((occupiedCount + reservedCount) / totalCount) * 100) : 0;
+  const activeBookingsCount = bookings.filter(
+    (b) => b.status === 'active' || b.status === 'upcoming'
+  ).length;
 
   const handleConfirmQuickUpdate = () => {
     if (!quickTarget) return;
-    updateAreaStatus(quickTarget.area.id, quickTarget.nextStatus, 'Quick update from dashboard');
+    updateAreaStatus(quickTarget.area.id, quickTarget.nextStatus, 'Quick update from operations');
     setQuickTarget(null);
   };
 
   return (
     <div className="animate-page-enter space-y-6">
-      {/* Welcome Banner with Librarian Illustration */}
-      <section className="relative overflow-hidden rounded-[28px] border-2 border-[#DCEAF6] bg-gradient-to-r from-[#E4F2FC] via-[#FFF6EB] to-[#EAF7F0] p-6 shadow-md sm:p-7">
-        <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <span className="inline-block rounded-full bg-white/85 px-3 py-1 font-heading text-xs font-extrabold text-[#356B91] shadow-xs">
-              Library Operations Control Centre
-            </span>
-            <h1 className="mt-2.5 font-heading text-2xl font-black text-[#283746] sm:text-3xl">
-              Welcome Back, Library Manager!
-            </h1>
-            <p className="mt-1.5 text-sm text-[#4D6175]">
-              Monitor study areas, bookings and seat availability in real time across every floor.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2.5">
-              <Link
-                to="/admin/floor-monitor"
-                className="tactile-btn inline-flex items-center gap-1.5 rounded-2xl bg-[#356B91] px-4 py-2 font-heading text-xs font-extrabold text-white shadow-sm hover:bg-[#2A5778]"
-              >
-                <Monitor className="h-3.5 w-3.5" />
-                <span>Open Floor Monitor</span>
-              </Link>
-              <Link
-                to="/admin/areas/new"
-                className="tactile-btn inline-flex items-center gap-1.5 rounded-2xl border border-[#DCE7F2] bg-white px-4 py-2 font-heading text-xs font-extrabold text-[#283746] hover:bg-[#F4F9FD]"
-              >
-                <Plus className="h-3.5 w-3.5 text-[#56B985]" />
-                <span>Add Study Area</span>
-              </Link>
-            </div>
-          </div>
-
-          <div className="flex justify-center lg:col-span-5 lg:justify-end">
-            <LibrarianManagerIllustration className="h-40 w-auto" />
-          </div>
+      {/* Header */}
+      <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
+        <div>
+          <span className="font-heading text-[10px] font-bold tracking-widest text-[#C6A66B] uppercase">
+            Smart Building &amp; Operations Telemetry
+          </span>
+          <h1 className="font-editorial text-3xl font-semibold text-white">
+            Library Digital Twin Control Centre
+          </h1>
         </div>
-      </section>
 
-      {/* 5 Colourful Metric Cards */}
-      <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
-        <div className="rounded-3xl border-2 border-[#FFE69A] bg-[#FFFDF4] p-4 shadow-xs">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFE69A] text-[#8F6014]">
-            <MapPin className="h-4 w-4" />
-          </div>
-          <p className="mt-2 text-xs font-bold text-[#6E5C3A]">Total Areas</p>
-          <p className="font-heading text-2xl font-black text-[#283746] tabular-nums">
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/admin/floor-monitor"
+            className="tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#56C8D8] px-4 py-2 font-heading text-xs font-bold text-[#111416] hover:bg-[#72D4E1]"
+          >
+            <Monitor className="h-3.5 w-3.5" />
+            <span>Full Floor Monitor</span>
+          </Link>
+          <Link
+            to="/admin/areas/new"
+            className="tactile-btn inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-[#202629] px-4 py-2 font-heading text-xs font-semibold text-white hover:border-white/25"
+          >
+            <Plus className="h-3.5 w-3.5 text-[#C6A66B]" />
+            <span>Add Study Area</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* 6 Required Operational Metrics */}
+      <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="twin-panel p-4">
+          <p className="text-[11px] font-semibold text-[#9EA7AC]">Total Study Areas</p>
+          <p className="mt-1.5 font-heading text-2xl font-bold text-white tabular-nums">
             {db.areas.length}
           </p>
         </div>
 
-        <div className="rounded-3xl border-2 border-[#A9DDBD] bg-[#F2FBF6] p-4 shadow-xs">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#A9DDBD] text-[#216643]">
-            <Armchair className="h-4 w-4" />
-          </div>
-          <p className="mt-2 text-xs font-bold text-[#3D6A52]">Available Seats</p>
-          <p className="font-heading text-2xl font-black text-[#56B985] tabular-nums">
+        <div className="twin-panel p-4">
+          <p className="text-[11px] font-semibold text-[#9EA7AC]">Total Seats</p>
+          <p className="mt-1.5 font-heading text-2xl font-bold text-white tabular-nums">
+            {totalCount}
+          </p>
+        </div>
+
+        <div className="twin-panel p-4">
+          <p className="text-[11px] font-semibold text-[#39A879]">Available Seats</p>
+          <p className="mt-1.5 font-heading text-2xl font-bold text-[#39A879] tabular-nums">
             {availableCount}
           </p>
         </div>
 
-        <div className="rounded-3xl border-2 border-[#F8D6D6] bg-[#FFF5F5] p-4 shadow-xs">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFC9A8] text-[#9A3B3B]">
-            <Armchair className="h-4 w-4" />
-          </div>
-          <p className="mt-2 text-xs font-bold text-[#7A4A4A]">Occupied Seats</p>
-          <p className="font-heading text-2xl font-black text-[#E87979] tabular-nums">
+        <div className="twin-panel p-4">
+          <p className="text-[11px] font-semibold text-[#D86D6D]">Occupied Seats</p>
+          <p className="mt-1.5 font-heading text-2xl font-bold text-[#D86D6D] tabular-nums">
             {occupiedCount}
           </p>
         </div>
 
-        <div className="rounded-3xl border-2 border-[#FAE4BE] bg-[#FFF9ED] p-4 shadow-xs">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFE69A] text-[#946312]">
-            <Armchair className="h-4 w-4" />
-          </div>
-          <p className="mt-2 text-xs font-bold text-[#7A6338]">Reserved Seats</p>
-          <p className="font-heading text-2xl font-black text-[#F0B95C] tabular-nums">
+        <div className="twin-panel p-4">
+          <p className="text-[11px] font-semibold text-[#C6A66B]">Reserved Seats</p>
+          <p className="mt-1.5 font-heading text-2xl font-bold text-[#C6A66B] tabular-nums">
             {reservedCount}
           </p>
         </div>
 
-        <div className="col-span-2 rounded-3xl border-2 border-[#D9CBF4] bg-[#FAF8FF] p-4 shadow-xs sm:col-span-1">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D9CBF4] text-[#533D8B]">
-            <MessageSquare className="h-4 w-4" />
-          </div>
-          <p className="mt-2 text-xs font-bold text-[#5C4E7D]">Pending Feedback</p>
-          <p className="font-heading text-2xl font-black text-[#283746] tabular-nums">
-            {pendingFeedback}
+        <div className="twin-panel border-[#56C8D8]/30 p-4">
+          <p className="text-[11px] font-semibold text-[#56C8D8]">Current Occupancy</p>
+          <p className="mt-1.5 font-heading text-2xl font-bold text-[#56C8D8] tabular-nums">
+            {occupancyPct}%
           </p>
         </div>
       </section>
 
-      {/* Live Floor Monitor Preview + Recent Activity */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="cozy-card p-5 lg:col-span-7">
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <h2 className="font-heading text-lg font-black text-[#283746]">
-                Live Floor Monitor
+      {/* Live Digital Twin + Floating Telemetry Side Panels */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <section className="twin-panel p-4 lg:col-span-8">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Activity className="h-4 w-4 text-[#56C8D8]" />
+              <h2 className="font-heading text-sm font-bold text-white">
+                Live Architectural Digital Twin
               </h2>
-              <p className="text-xs text-[#5C6F82]">
-                Miniature preview of Ground Floor Silent Reading Zone
-              </p>
             </div>
-            <Link
-              to="/admin/floor-monitor"
-              className="tactile-btn rounded-xl border border-[#DCE7F2] bg-[#F4F9FD] px-3 py-1.5 font-heading text-xs font-extrabold text-[#356B91] hover:bg-[#E7F3FC]"
-            >
-              View Full Map →
-            </Link>
+
+            <div className="flex flex-wrap gap-1">
+              {floors.map((fl) => (
+                <button
+                  key={fl.id}
+                  type="button"
+                  onClick={() => selectFloor(fl.id)}
+                  className={`rounded-md px-2.5 py-1 font-heading text-[11px] font-semibold ${
+                    (selectedFloorId || 'fl-g') === fl.id
+                      ? 'bg-[#C6A66B] text-[#111416]'
+                      : 'bg-[#111416] text-[#A6B0B5] hover:text-white'
+                  }`}
+                >
+                  {fl.name}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <IsometricLibraryWorld
+          <LibraryDigitalTwin3D
             floors={floors}
             zones={zones}
             seats={seats}
@@ -169,75 +166,101 @@ export const AdminDashboardPage: React.FC = () => {
             onSelectFloor={selectFloor}
             onSelectZone={selectZone}
             onSelectSeat={(seat) => selectSeat(seat.id)}
-            showControls={false}
-            compactPreview
+            heightClass="h-[340px]"
+            compactMode
           />
         </section>
 
-        <section className="cozy-card p-5 lg:col-span-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-heading text-lg font-black text-[#283746]">Recent Activity</h2>
-            <Link
-              to="/admin/activity"
-              className="font-heading text-xs font-bold text-[#356B91] hover:underline"
-            >
-              Full Log
-            </Link>
+        {/* Zone Utilization + Active Bookings Overlay Panel */}
+        <aside className="twin-panel flex flex-col justify-between p-5 lg:col-span-4">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <h2 className="font-heading text-sm font-bold text-white">Zone Utilization</h2>
+              <span className="rounded bg-[#56C8D8]/15 px-2 py-0.5 font-heading text-[11px] font-bold text-[#56C8D8]">
+                {activeBookingsCount} Active Bookings
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {zones
+                .filter((z) => z.floorId === (selectedFloorId || 'fl-g'))
+                .map((zone) => {
+                  const zSeats = seats.filter((s) => s.zoneId === zone.id);
+                  const zOcc = zSeats.filter((s) => s.status !== 'available').length;
+                  const pct = zSeats.length ? Math.round((zOcc / zSeats.length) * 100) : 0;
+                  return (
+                    <div key={zone.id} className="space-y-1 text-xs">
+                      <div className="flex justify-between">
+                        <span className="font-semibold text-[#E2E6E8]">{zone.name}</span>
+                        <span className="text-[#9EA7AC] tabular-nums">
+                          {zOcc}/{zSeats.length} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className="h-full rounded-full bg-[#56C8D8]"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
           </div>
 
-          <div className="space-y-2.5">
-            {recentActivity.map((entry) => (
-              <div
-                key={entry.id}
-                className="flex items-start gap-3 rounded-2xl border border-[#EEF4F9] bg-[#FAFBFD] p-3 text-xs"
-              >
-                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#A9D8F2]/40 text-[#356B91]">
-                  <History className="h-3.5 w-3.5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-heading font-extrabold text-[#283746]">{entry.targetName}</p>
-                  <p className="text-[11px] text-[#5C6F82]">{entry.summary}</p>
-                  <p className="mt-0.5 text-[10px] text-[#8595A6]">
+          <div className="mt-5 border-t border-white/10 pt-3">
+            <div className="flex items-center justify-between text-xs text-[#9EA7AC]">
+              <span>Recent Operations</span>
+              <Link to="/admin/activity" className="font-semibold text-[#C6A66B] hover:underline">
+                Full Log →
+              </Link>
+            </div>
+            <div className="mt-2 space-y-1.5">
+              {db.activityLog.slice(0, 3).map((entry) => (
+                <div
+                  key={entry.id}
+                  className="flex items-center justify-between rounded-lg bg-[#111416] px-2.5 py-2 text-[11px]"
+                >
+                  <span className="truncate font-medium text-white">{entry.targetName}</span>
+                  <span className="shrink-0 text-[#9EA7AC]">
                     {formatRelativeTime(entry.timestamp)}
-                  </p>
+                  </span>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </section>
+        </aside>
       </div>
 
-      {/* Quick Area Status Overview */}
-      <section className="cozy-card overflow-hidden p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-heading text-lg font-black text-[#283746]">
-              Study Area Quick Availability Controls
+      {/* Area-Level Quick Update Table */}
+      <section className="twin-panel overflow-hidden p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Layers className="h-4 w-4 text-[#C6A66B]" />
+            <h2 className="font-heading text-sm font-bold text-white">
+              Registered Study Areas — Manual Status Controls
             </h2>
-            <p className="text-xs text-[#5C6F82]">
-              Update area-level occupancy indicators shown in the Student Directory.
-            </p>
           </div>
           <Link
             to="/admin/availability"
-            className="font-heading text-xs font-extrabold text-[#356B91] hover:underline"
+            className="font-heading text-xs font-semibold text-[#56C8D8] hover:underline"
           >
-            Detailed Availability Manager →
+            Detailed Availability Console →
           </Link>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#E5EEF6] text-[11px] font-bold tracking-wider text-[#687A8D] uppercase">
+              <tr className="border-b border-white/10 text-[11px] font-semibold tracking-wider text-[#8C969C] uppercase">
                 <th className="py-2.5 pr-4">Study Area</th>
                 <th className="py-2.5 pr-4">Zone</th>
                 <th className="py-2.5 pr-4">Status</th>
                 <th className="py-2.5 pr-4">Last Checked</th>
-                <th className="py-2.5 text-right">Quick Set</th>
+                <th className="py-2.5 text-right">Quick Update</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EEF4F9]">
+            <tbody className="divide-y divide-white/8">
               {db.areas.map((area) => {
                 const stale = isStatusStale(
                   area.availabilityStatus,
@@ -245,30 +268,34 @@ export const AdminDashboardPage: React.FC = () => {
                   db.settings.staleThresholdMinutes
                 );
                 return (
-                  <tr key={area.id} className="hover:bg-[#F7FBFF]">
-                    <td className="py-3 pr-4 font-heading font-extrabold text-[#283746]">
-                      {area.name}
-                    </td>
-                    <td className="py-3 pr-4 text-[#5C6F82]">{area.zoneType}</td>
-                    <td className="py-3 pr-4">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-heading text-[11px] font-extrabold ${
-                          area.availabilityStatus === 'Available'
-                            ? 'bg-[#E5F7EE] text-[#28734D]'
-                            : area.availabilityStatus === 'Moderate'
-                              ? 'bg-[#FFF5E2] text-[#A46B17]'
-                              : area.availabilityStatus === 'Busy'
-                                ? 'bg-[#FFF0F0] text-[#B44141]'
-                                : 'bg-[#F1F5F9] text-[#64748B]'
-                        }`}
-                      >
-                        {area.availabilityStatus}
-                        {stale && ' (Stale)'}
+                  <tr key={area.id} className="hover:bg-white/[0.03]">
+                    <td className="py-3 pr-4 font-heading font-semibold text-white">
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="h-3.5 w-3.5 text-[#C6A66B]" />
+                        {area.name}
                       </span>
                     </td>
-                    <td className="py-3 pr-4 text-[#5C6F82] tabular-nums">
+                    <td className="py-3 pr-4 text-[#A6B0B5]">{area.zoneType}</td>
+                    <td className="py-3 pr-4">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 font-heading text-[11px] font-bold ${
+                          area.availabilityStatus === 'Available'
+                            ? 'bg-[#39A879]/20 text-[#39A879]'
+                            : area.availabilityStatus === 'Moderate'
+                              ? 'bg-[#C6A66B]/20 text-[#C6A66B]'
+                              : area.availabilityStatus === 'Busy'
+                                ? 'bg-[#D86D6D]/20 text-[#D86D6D]'
+                                : 'bg-white/10 text-[#9EA7AC]'
+                        }`}
+                      >
+                        <Armchair className="h-3 w-3" />
+                        {area.availabilityStatus}
+                        {stale && ' · Stale'}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-4 text-[#9EA7AC] tabular-nums">
                       <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3 text-[#356B91]" />
+                        <Clock className="h-3 w-3" />
                         {area.lastCheckedAt ? formatTimeOnly(area.lastCheckedAt) : 'Not checked'}
                       </span>
                     </td>
@@ -280,10 +307,10 @@ export const AdminDashboardPage: React.FC = () => {
                               key={st}
                               type="button"
                               onClick={() => setQuickTarget({ area, nextStatus: st })}
-                              className={`rounded-xl px-2.5 py-1 font-heading text-[11px] font-bold transition-colors ${
+                              className={`rounded px-2.5 py-1 font-heading text-[11px] font-semibold transition-colors ${
                                 area.availabilityStatus === st
-                                  ? 'bg-[#356B91] text-white'
-                                  : 'border border-[#DCE7F2] bg-white text-[#4D6175] hover:bg-[#EDF6FC]'
+                                  ? 'bg-[#56C8D8] text-[#111416]'
+                                  : 'border border-white/10 bg-[#111416] text-[#A6B0B5] hover:text-white'
                               }`}
                             >
                               {st}

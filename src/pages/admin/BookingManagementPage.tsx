@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Calendar, Clock, Search, XCircle } from 'lucide-react';
 import { useSeatFinder } from '../../context/SeatFinderContext';
-import { CozyEmptyStateIllustration } from '../../components/cozy/CozyIllustrations';
 
 function formatDT(iso: string) {
   return new Date(iso).toLocaleString('en-IN', {
@@ -13,10 +12,10 @@ function formatDT(iso: string) {
 }
 
 const STATUS_BADGE: Record<string, string> = {
-  upcoming: 'bg-[#E6F3FC] text-[#356B91] border-[#A9D8F2]',
-  active: 'bg-[#E5F7EE] text-[#28734D] border-[#56B985]',
-  completed: 'bg-[#F3EEFC] text-[#5C459C] border-[#D9CBF4]',
-  cancelled: 'bg-[#FFF0F0] text-[#B44141] border-[#E87979]',
+  upcoming: 'border-[#56C8D8]/40 bg-[#56C8D8]/15 text-[#56C8D8]',
+  active: 'border-[#39A879]/40 bg-[#39A879]/15 text-[#39A879]',
+  completed: 'border-white/15 bg-white/10 text-[#D7DDE0]',
+  cancelled: 'border-[#D86D6D]/40 bg-[#D86D6D]/15 text-[#D86D6D]',
 };
 
 export default function BookingManagementPage() {
@@ -45,32 +44,31 @@ export default function BookingManagementPage() {
   );
 
   const handleAdminCancel = (id: string) => {
-    adminCancelBooking(id, cancelReason || 'Cancelled by library staff');
+    adminCancelBooking(id, cancelReason || 'Cancelled by library operations');
     setCancellingId(null);
     setCancelReason('');
   };
 
   return (
     <div className="animate-page-enter space-y-5">
-      <div>
-        <h1 className="font-heading text-2xl font-black text-[#283746]">Booking Management</h1>
-        <p className="text-xs text-[#5C6F82]">
-          Review active sessions, upcoming reservations, and booking logs across the library.
-        </p>
+      <div className="border-b border-white/10 pb-4">
+        <span className="font-heading text-[10px] font-bold tracking-widest text-[#C6A66B] uppercase">
+          Reservation Operations
+        </span>
+        <h1 className="font-editorial text-3xl font-semibold text-white">Booking Management</h1>
       </div>
 
-      {/* Filters & Search */}
-      <div className="cozy-card flex flex-wrap items-center justify-between gap-3 p-4">
+      <div className="twin-panel flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="flex flex-wrap gap-1.5">
           {['all', 'upcoming', 'active', 'completed', 'cancelled'].map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => setFilterStatus(s)}
-              className={`rounded-xl px-3.5 py-1.5 font-heading text-xs font-extrabold capitalize transition-colors ${
+              className={`rounded-lg px-3 py-1.5 font-heading text-xs font-semibold capitalize transition-colors ${
                 filterStatus === s
-                  ? 'bg-[#356B91] text-white'
-                  : 'bg-[#F4F9FD] text-[#5C6F82] hover:bg-[#E7F3FC]'
+                  ? 'bg-[#C6A66B] text-[#111416]'
+                  : 'bg-[#111416] text-[#A6B0B5] hover:text-white'
               }`}
             >
               {s}
@@ -79,74 +77,67 @@ export default function BookingManagementPage() {
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#687A8D]" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8C969C]" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search ref, seat, student..."
-            className="w-full rounded-xl border border-[#DCE7F2] bg-[#FAFBFD] py-1.5 pr-3 pl-8 text-xs focus:border-[#356B91] focus:bg-white focus:outline-none"
+            placeholder="Search reference, seat, student..."
+            className="w-full rounded-lg border border-white/12 bg-[#111416] py-1.5 pr-3 pl-8 text-xs text-white focus:border-[#56C8D8] focus:outline-none"
           />
         </div>
       </div>
 
-      {/* Table */}
-      <div className="cozy-card overflow-hidden">
+      <div className="twin-panel overflow-hidden">
         {sorted.length === 0 ? (
-          <div className="p-10 text-center">
-            <CozyEmptyStateIllustration className="mx-auto h-24 w-40" />
-            <p className="mt-2 font-heading text-sm font-extrabold text-[#283746]">
-              No bookings match this filter
-            </p>
-            <p className="text-xs text-[#5C6F82]">
-              Student reservations created in Explore Library appear here in real time.
-            </p>
+          <div className="p-10 text-center text-xs text-[#9EA7AC]">
+            No reservation records match the current filter.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#E5EEF6] bg-[#FAFBFD] text-[11px] font-bold tracking-wider text-[#687A8D] uppercase">
+                <tr className="border-b border-white/10 bg-[#111416]/70 text-[11px] font-semibold tracking-wider text-[#8C969C] uppercase">
                   <th className="px-4 py-3">Reference</th>
-                  <th className="px-4 py-3">Explorer</th>
+                  <th className="px-4 py-3">Student</th>
                   <th className="px-4 py-3">Seat &amp; Zone</th>
                   <th className="px-4 py-3">Duration</th>
-                  <th className="px-4 py-3">Start Time</th>
+                  <th className="px-4 py-3">Start</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EEF4F9]">
+              <tbody className="divide-y divide-white/8">
                 {sorted.map((bk) => {
                   const seat = getSeat(bk.seatId);
                   const zone = seat ? getZone(seat.zoneId) : undefined;
                   return (
-                    <tr key={bk.id} className="hover:bg-[#F7FBFF]">
-                      <td className="px-4 py-3 font-heading font-extrabold text-[#356B91]">
+                    <tr key={bk.id} className="hover:bg-white/[0.03]">
+                      <td className="px-4 py-3 font-heading font-bold text-[#56C8D8]">
                         {bk.bookingRef}
                       </td>
-                      <td className="px-4 py-3 font-semibold text-[#283746]">{bk.studentName}</td>
+                      <td className="px-4 py-3 font-medium text-white">{bk.studentName}</td>
                       <td className="px-4 py-3">
-                        <span className="font-heading font-extrabold text-[#283746]">
+                        <span className="font-heading font-semibold text-white">
                           Seat {seat?.seatNumber || bk.seatId}
                         </span>
-                        {zone && <span className="block text-[11px] text-[#5C6F82]">{zone.name}</span>}
+                        {zone && <span className="block text-[11px] text-[#9EA7AC]">{zone.name}</span>}
                       </td>
-                      <td className="px-4 py-3 text-[#4D6175] tabular-nums">
+                      <td className="px-4 py-3 text-[#D3D8DC] tabular-nums">
                         <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5 text-[#56B985]" />
+                          <Clock className="h-3.5 w-3.5 text-[#39A879]" />
                           {bk.sessionDurationMins}m
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-[#4D6175] tabular-nums">
+                      <td className="px-4 py-3 text-[#9EA7AC] tabular-nums">
                         <span className="inline-flex items-center gap-1">
-                          <Calendar className="h-3.5 w-3.5 text-[#F0B95C]" />
+                          <Calendar className="h-3.5 w-3.5 text-[#C6A66B]" />
                           {formatDT(bk.startTime)}
                         </span>
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`rounded-full border px-2.5 py-0.5 font-heading text-[11px] font-extrabold capitalize ${
+                          className={`rounded border px-2 py-0.5 font-heading text-[11px] font-bold capitalize ${
                             STATUS_BADGE[bk.status] || ''
                           }`}
                         >
@@ -161,19 +152,19 @@ export default function BookingManagementPage() {
                                 value={cancelReason}
                                 onChange={(e) => setCancelReason(e.target.value)}
                                 placeholder="Reason"
-                                className="w-28 rounded-lg border border-[#DCE7F2] px-2 py-1 text-xs"
+                                className="w-28 rounded border border-white/15 bg-[#111416] px-2 py-1 text-xs text-white"
                               />
                               <button
                                 type="button"
                                 onClick={() => handleAdminCancel(bk.id)}
-                                className="rounded-lg bg-[#E87979] px-2.5 py-1 font-heading font-bold text-white"
+                                className="rounded bg-[#D86D6D] px-2.5 py-1 font-heading font-bold text-white"
                               >
                                 Confirm
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setCancellingId(null)}
-                                className="rounded-lg border border-[#DCE7F2] px-2 py-1 text-[#5C6F82]"
+                                className="rounded border border-white/15 px-2 py-1 text-[#A6B0B5]"
                               >
                                 Keep
                               </button>
@@ -185,7 +176,7 @@ export default function BookingManagementPage() {
                                 setCancellingId(bk.id);
                                 setCancelReason('');
                               }}
-                              className="inline-flex items-center gap-1 rounded-xl border border-[#F5D6D6] bg-[#FFF5F5] px-3 py-1 font-heading font-bold text-[#C25555] hover:bg-[#FFE8E8]"
+                              className="inline-flex items-center gap-1 rounded border border-[#D86D6D]/40 bg-[#D86D6D]/10 px-2.5 py-1 font-heading font-semibold text-[#F0A0A0] hover:bg-[#D86D6D]/20"
                             >
                               <XCircle className="h-3.5 w-3.5" />
                               <span>Cancel</span>

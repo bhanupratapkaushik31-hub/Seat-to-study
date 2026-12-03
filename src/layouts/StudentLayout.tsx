@@ -1,11 +1,11 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
-import { CozyStudentShell } from '../components/cozy/CozyStudentShell';
+import { ArchitecturalStudentShell } from '../components/architectural/ArchitecturalStudentShell';
 
 export const StudentLayout: React.FC = () => {
   return (
-    <CozyStudentShell>
+    <ArchitecturalStudentShell>
       <Outlet />
-    </CozyStudentShell>
+    </ArchitecturalStudentShell>
   );
 };

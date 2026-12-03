@@ -1,22 +1,21 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  Armchair,
   CheckCircle2,
   Plus,
   RotateCcw,
   Trash2,
   Wrench,
 } from 'lucide-react';
-import { IsometricLibraryWorld } from '../../components/cozy/IsometricLibraryWorld';
+import { LibraryDigitalTwin3D } from '../../components/digitalTwin/LibraryDigitalTwin3D';
 import { useSeatFinder } from '../../context/SeatFinderContext';
 import type { Seat, SeatStatus } from '../../types/seatFinder';
 
 const STATUS_OPTIONS: { value: SeatStatus; label: string; color: string }[] = [
-  { value: 'available', label: 'Available', color: '#56B985' },
-  { value: 'occupied', label: 'Occupied', color: '#E87979' },
-  { value: 'reserved', label: 'Reserved', color: '#F0B95C' },
-  { value: 'unavailable', label: 'Unavailable (Maintenance)', color: '#A3AAB4' },
+  { value: 'available', label: 'Available', color: '#39A879' },
+  { value: 'occupied', label: 'Occupied', color: '#D86D6D' },
+  { value: 'reserved', label: 'Reserved', color: '#C6A66B' },
+  { value: 'unavailable', label: 'Unavailable (Maintenance)', color: '#6E777C' },
 ];
 
 export default function AdminFloorMonitorPage() {
@@ -58,8 +57,6 @@ export default function AdminFloorMonitorPage() {
   const [draftStatus, setDraftStatus] = useState<SeatStatus>('available');
   const [note, setNote] = useState('');
   const [savedToast, setSavedToast] = useState<string | null>(null);
-
-  // Add seat mini-form
   const [newSeatNumber, setNewSeatNumber] = useState('');
   const [addingSeat, setAddingSeat] = useState(false);
 
@@ -72,7 +69,7 @@ export default function AdminFloorMonitorPage() {
   const handleApplyStatus = () => {
     if (!selectedSeat) return;
     updateSeatStatus(selectedSeat.id, draftStatus, note.trim() || undefined);
-    setSavedToast(`Updated ${selectedSeat.seatNumber} to ${draftStatus}`);
+    setSavedToast(`Seat ${selectedSeat.seatNumber} set to ${draftStatus}`);
     setTimeout(() => setSavedToast(null), 2500);
   };
 
@@ -81,7 +78,7 @@ export default function AdminFloorMonitorPage() {
     updateSeatStatus(selectedSeat.id, 'available', '');
     setDraftStatus('available');
     setNote('');
-    setSavedToast(`Restored ${selectedSeat.seatNumber} to Available`);
+    setSavedToast(`Seat ${selectedSeat.seatNumber} restored to Available`);
     setTimeout(() => setSavedToast(null), 2500);
   };
 
@@ -119,34 +116,33 @@ export default function AdminFloorMonitorPage() {
 
   return (
     <div className="animate-page-enter space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-4">
         <div>
-          <h1 className="font-heading text-2xl font-black text-[#283746]">
+          <span className="font-heading text-[10px] font-bold tracking-widest text-[#56C8D8] uppercase">
+            3D Twin Seat Operations
+          </span>
+          <h1 className="font-editorial text-3xl font-semibold text-white">
             Live Floor Monitor
           </h1>
-          <p className="text-xs text-[#5C6F82]">
-            Click any seat in the 3D library world to update status, log maintenance, or manage seats.
-          </p>
         </div>
 
         <button
           type="button"
           onClick={() => setAddingSeat((v) => !v)}
-          className="tactile-btn inline-flex items-center gap-1.5 rounded-2xl bg-[#356B91] px-4 py-2 font-heading text-xs font-extrabold text-white shadow-sm hover:bg-[#2A5778]"
+          className="tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#C6A66B] px-4 py-2 font-heading text-xs font-bold text-[#111416] hover:bg-[#D4B67D]"
         >
           <Plus className="h-3.5 w-3.5" />
-          <span>Add Seat to Zone</span>
+          <span>Add Seat</span>
         </button>
       </div>
 
-      {/* Add Seat Drawer */}
       {addingSeat && (
         <form
           onSubmit={handleAddSeat}
-          className="cozy-card flex flex-wrap items-end gap-3 bg-[#F7FBFF] p-4"
+          className="twin-panel flex flex-wrap items-end gap-3 p-4"
         >
           <div>
-            <label className="mb-1 block font-heading text-xs font-extrabold text-[#283746]">
+            <label className="mb-1 block font-heading text-xs font-semibold text-[#D7DDE0]">
               New Seat Label (in {getZone(activeZoneId)?.name})
             </label>
             <input
@@ -154,61 +150,59 @@ export default function AdminFloorMonitorPage() {
               value={newSeatNumber}
               onChange={(e) => setNewSeatNumber(e.target.value)}
               placeholder="e.g. D09"
-              className="rounded-xl border border-[#DCE7F2] bg-white px-3 py-2 text-xs font-bold text-[#283746] focus:border-[#356B91] focus:outline-none"
+              className="rounded-lg border border-white/15 bg-[#111416] px-3 py-2 text-xs text-white focus:border-[#56C8D8] focus:outline-none"
             />
           </div>
           <button
             type="submit"
-            className="tactile-btn rounded-xl bg-[#56B985] px-4 py-2 font-heading text-xs font-extrabold text-white"
+            className="tactile-btn rounded-lg bg-[#39A879] px-4 py-2 font-heading text-xs font-bold text-white"
           >
             Create Seat
           </button>
           <button
             type="button"
             onClick={() => setAddingSeat(false)}
-            className="rounded-xl border border-[#DCE7F2] bg-white px-3 py-2 font-heading text-xs font-bold text-[#5C6F82]"
+            className="rounded-lg border border-white/15 px-3 py-2 font-heading text-xs text-[#A6B0B5]"
           >
             Cancel
           </button>
         </form>
       )}
 
-      {/* Live Counters */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <div className="cozy-card p-3 text-center">
-          <p className="text-[11px] font-bold text-[#687A8D] uppercase">Total</p>
-          <p className="font-heading text-xl font-black text-[#283746] tabular-nums">{totalCount}</p>
+        <div className="twin-panel p-3 text-center">
+          <p className="text-[11px] font-semibold text-[#9EA7AC]">Total</p>
+          <p className="font-heading text-xl font-bold text-white tabular-nums">{totalCount}</p>
         </div>
-        <div className="rounded-2xl border-2 border-[#A9DDBD] bg-[#F2FBF6] p-3 text-center">
-          <p className="text-[11px] font-bold text-[#3D6A52] uppercase">Available</p>
-          <p className="font-heading text-xl font-black text-[#56B985] tabular-nums">
+        <div className="twin-panel p-3 text-center">
+          <p className="text-[11px] font-semibold text-[#39A879]">Available</p>
+          <p className="font-heading text-xl font-bold text-[#39A879] tabular-nums">
             {availableCount}
           </p>
         </div>
-        <div className="rounded-2xl border-2 border-[#F8D6D6] bg-[#FFF5F5] p-3 text-center">
-          <p className="text-[11px] font-bold text-[#7A4A4A] uppercase">Occupied</p>
-          <p className="font-heading text-xl font-black text-[#E87979] tabular-nums">
+        <div className="twin-panel p-3 text-center">
+          <p className="text-[11px] font-semibold text-[#D86D6D]">Occupied</p>
+          <p className="font-heading text-xl font-bold text-[#D86D6D] tabular-nums">
             {occupiedCount}
           </p>
         </div>
-        <div className="rounded-2xl border-2 border-[#FAE4BE] bg-[#FFF9ED] p-3 text-center">
-          <p className="text-[11px] font-bold text-[#7A6338] uppercase">Reserved</p>
-          <p className="font-heading text-xl font-black text-[#F0B95C] tabular-nums">
+        <div className="twin-panel p-3 text-center">
+          <p className="text-[11px] font-semibold text-[#C6A66B]">Reserved</p>
+          <p className="font-heading text-xl font-bold text-[#C6A66B] tabular-nums">
             {reservedCount}
           </p>
         </div>
-        <div className="col-span-2 rounded-2xl border-2 border-[#E2E8F0] bg-white p-3 text-center sm:col-span-1">
-          <p className="text-[11px] font-bold text-[#64748B] uppercase">Maintenance</p>
-          <p className="font-heading text-xl font-black text-[#64748B] tabular-nums">
+        <div className="twin-panel col-span-2 p-3 text-center sm:col-span-1">
+          <p className="text-[11px] font-semibold text-[#9EA7AC]">Unavailable</p>
+          <p className="font-heading text-xl font-bold text-[#B5BDC1] tabular-nums">
             {unavailableCount}
           </p>
         </div>
       </div>
 
-      {/* Main Split: 3D Floor Map + Staff Seat Control Panel */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <div className="lg:col-span-8">
-          <IsometricLibraryWorld
+          <LibraryDigitalTwin3D
             floors={floors}
             zones={zones}
             seats={seats}
@@ -221,60 +215,57 @@ export default function AdminFloorMonitorPage() {
           />
         </div>
 
-        {/* Staff Control Panel */}
-        <aside className="cozy-card space-y-4 p-5 lg:col-span-4">
+        <aside className="twin-panel space-y-4 p-5 lg:col-span-4">
           {selectedSeat ? (
             <>
-              <div className="flex items-center justify-between border-b border-[#EEF4F9] pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FFF5E6] text-[#356B91]">
-                    <Armchair className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h2 className="font-heading text-lg font-black text-[#283746]">
-                      Seat {selectedSeat.seatNumber}
-                    </h2>
-                    <p className="text-[11px] text-[#5C6F82]">
-                      {getZone(selectedSeat.zoneId)?.name}
-                    </p>
-                  </div>
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <div>
+                  <p className="text-[10px] font-bold tracking-widest text-[#C6A66B] uppercase">
+                    Selected Desk Control
+                  </p>
+                  <h2 className="font-heading text-xl font-bold text-white">
+                    Seat {selectedSeat.seatNumber}
+                  </h2>
+                  <p className="text-[11px] text-[#9EA7AC]">
+                    {getZone(selectedSeat.zoneId)?.name}
+                  </p>
                 </div>
-                <span className="rounded-full bg-[#F4F9FD] px-2.5 py-1 font-heading text-xs font-extrabold capitalize text-[#356B91]">
+                <span className="rounded bg-[#111416] px-2.5 py-1 font-heading text-xs font-bold capitalize text-[#56C8D8]">
                   {selectedSeat.status}
                 </span>
               </div>
 
               {activeSessionOnSeat && (
-                <div className="rounded-2xl border border-[#A9D8F2] bg-[#F2F9FE] p-3 text-xs">
-                  <p className="font-heading font-extrabold text-[#356B91]">
+                <div className="rounded-xl border border-[#56C8D8]/35 bg-[#56C8D8]/10 p-3 text-xs">
+                  <p className="font-heading font-bold text-[#56C8D8]">
                     {activeSessionOnSeat.status === 'active'
                       ? 'Active Student Session'
                       : 'Upcoming Reservation'}
                   </p>
-                  <p className="mt-0.5 text-[#283746]">
+                  <p className="mt-0.5 text-white">
                     {activeSessionOnSeat.studentName} · {activeSessionOnSeat.bookingRef}
                   </p>
                 </div>
               )}
 
               <div>
-                <label className="mb-1.5 block font-heading text-xs font-extrabold text-[#283746]">
+                <label className="mb-1.5 block font-heading text-xs font-semibold text-[#D7DDE0]">
                   Set Seat Status
                 </label>
-                <div className="grid grid-cols-1 gap-1.5">
+                <div className="space-y-1.5">
                   {STATUS_OPTIONS.map((opt) => (
                     <button
                       key={opt.value}
                       type="button"
                       onClick={() => setDraftStatus(opt.value)}
-                      className={`tactile-btn flex items-center gap-2.5 rounded-2xl border-2 px-3 py-2 text-left font-heading text-xs font-bold transition-all ${
+                      className={`tactile-btn flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left font-heading text-xs font-semibold transition-colors ${
                         draftStatus === opt.value
-                          ? 'border-[#356B91] bg-[#EDF6FC] text-[#283746]'
-                          : 'border-[#EEF4F9] bg-white text-[#5C6F82]'
+                          ? 'border-[#56C8D8] bg-[#56C8D8]/15 text-white'
+                          : 'border-white/10 bg-[#111416] text-[#A6B0B5] hover:text-white'
                       }`}
                     >
                       <span
-                        className="h-3 w-3 rounded-full"
+                        className="h-2.5 w-2.5 rounded-full"
                         style={{ backgroundColor: opt.color }}
                       />
                       <span>{opt.label}</span>
@@ -284,21 +275,21 @@ export default function AdminFloorMonitorPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 flex items-center gap-1.5 font-heading text-xs font-extrabold text-[#283746]">
-                  <Wrench className="h-3.5 w-3.5 text-[#F0B95C]" />
-                  <span>Maintenance / Staff Note</span>
+                <label className="mb-1.5 flex items-center gap-1.5 font-heading text-xs font-semibold text-[#D7DDE0]">
+                  <Wrench className="h-3.5 w-3.5 text-[#C6A66B]" />
+                  <span>Maintenance Note</span>
                 </label>
                 <textarea
                   rows={2}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="e.g. Power outlet under repair"
-                  className="w-full resize-none rounded-2xl border border-[#DCE7F2] bg-[#FAFBFD] p-2.5 text-xs text-[#283746] focus:border-[#356B91] focus:bg-white focus:outline-none"
+                  placeholder="Optional maintenance or audit note..."
+                  className="w-full resize-none rounded-lg border border-white/12 bg-[#111416] p-2.5 text-xs text-white focus:border-[#56C8D8] focus:outline-none"
                 />
               </div>
 
               {savedToast && (
-                <div className="flex items-center gap-2 rounded-xl border border-[#A9DDBD] bg-[#F2FBF6] px-3 py-2 text-xs font-bold text-[#216643]">
+                <div className="flex items-center gap-2 rounded-lg border border-[#39A879]/40 bg-[#39A879]/15 px-3 py-2 text-xs font-semibold text-[#39A879]">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>{savedToast}</span>
                 </div>
@@ -308,19 +299,19 @@ export default function AdminFloorMonitorPage() {
                 <button
                   type="button"
                   onClick={handleApplyStatus}
-                  className="tactile-btn w-full rounded-2xl bg-[#356B91] py-2.5 font-heading text-xs font-black text-white shadow-sm hover:bg-[#2A5778]"
+                  className="tactile-btn w-full rounded-lg bg-[#56C8D8] py-2.5 font-heading text-xs font-bold tracking-wider text-[#111416] uppercase hover:bg-[#72D4E1]"
                 >
-                  Apply Seat Update
+                  Apply Update
                 </button>
 
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={handleRestoreSeat}
-                    className="tactile-btn inline-flex items-center justify-center gap-1 rounded-xl border border-[#A9DDBD] bg-[#F2FBF6] py-2 font-heading text-xs font-extrabold text-[#216643]"
+                    className="tactile-btn inline-flex items-center justify-center gap-1 rounded-lg border border-[#39A879]/40 bg-[#39A879]/10 py-2 font-heading text-xs font-semibold text-[#39A879]"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
-                    <span>Restore Seat</span>
+                    <span>Restore</span>
                   </button>
 
                   <button
@@ -329,18 +320,18 @@ export default function AdminFloorMonitorPage() {
                       deleteSeat(selectedSeat.id);
                       selectSeat(null);
                     }}
-                    className="tactile-btn inline-flex items-center justify-center gap-1 rounded-xl border border-[#F5D6D6] bg-[#FFF5F5] py-2 font-heading text-xs font-extrabold text-[#C25555]"
+                    className="tactile-btn inline-flex items-center justify-center gap-1 rounded-lg border border-[#D86D6D]/40 bg-[#D86D6D]/10 py-2 font-heading text-xs font-semibold text-[#D86D6D]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>Remove Seat</span>
+                    <span>Remove</span>
                   </button>
                 </div>
               </div>
             </>
           ) : (
-            <div className="py-10 text-center text-xs text-[#5C6F82]">
-              <AlertTriangle className="mx-auto mb-2 h-6 w-6 text-[#F0B95C]" />
-              Select a seat on the map to inspect or update its status.
+            <div className="py-10 text-center text-xs text-[#9EA7AC]">
+              <AlertTriangle className="mx-auto mb-2 h-6 w-6 text-[#C6A66B]" />
+              Select any seat inside the 3D Digital Twin to manage its status.
             </div>
           )}
         </aside>

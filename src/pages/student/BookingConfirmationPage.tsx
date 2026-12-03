@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CozyStudentShell } from '../../components/cozy/CozyStudentShell';
-import { BookingCelebrationIllustration } from '../../components/cozy/CozyIllustrations';
+import { CheckCircle2 } from 'lucide-react';
+import { ArchitecturalStudentShell } from '../../components/architectural/ArchitecturalStudentShell';
 import { useSeatFinder } from '../../context/SeatFinderContext';
 
 function formatDateTime(iso: string) {
@@ -24,91 +24,83 @@ export default function BookingConfirmationPage() {
 
   if (!booking || !seat) {
     return (
-      <CozyStudentShell>
-        <div className="cozy-card mx-auto max-w-md p-10 text-center">
-          <h1 className="font-heading text-xl font-black text-[#283746]">Booking not found</h1>
+      <ArchitecturalStudentShell>
+        <div className="arch-surface mx-auto max-w-md p-10 text-center">
+          <h1 className="font-heading text-lg font-bold text-[#111416]">Booking Not Found</h1>
           <Link
             to="/student/seat-finder"
-            className="mt-4 inline-block font-heading text-sm font-bold text-[#356B91] underline"
+            className="mt-4 inline-block font-heading text-xs font-bold text-[#927A55] underline"
           >
-            ← Back to Explore Library
+            Return to Explore Library
           </Link>
         </div>
-      </CozyStudentShell>
+      </ArchitecturalStudentShell>
     );
   }
 
   return (
-    <CozyStudentShell>
+    <ArchitecturalStudentShell>
       <div className="animate-page-enter flex justify-center py-6">
-        <div className="cozy-card w-full max-w-md p-7 text-center">
-          <BookingCelebrationIllustration className="mx-auto h-36 w-52" />
-
-          <span className="inline-block rounded-full bg-[#A9DDBD]/50 px-3 py-1 font-heading text-xs font-extrabold text-[#216643]">
-            Awesome! Your study spot is reserved.
+        <div className="arch-surface w-full max-w-md p-7 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#ECF8F2] text-[#39A879]">
+            <CheckCircle2 className="h-6 w-6" />
           </span>
-          <h1 className="mt-2 font-heading text-2xl font-black text-[#283746]">
-            Your Study Spot is Ready!
-          </h1>
 
-          <div className="mt-4 rounded-2xl border-2 border-[#A9D8F2] bg-[#F2F9FE] p-3">
-            <p className="text-[10px] font-bold tracking-wider text-[#356B91] uppercase">
+          <h1 className="mt-3 font-editorial text-2xl font-semibold text-[#111416]">
+            Reservation Confirmed
+          </h1>
+          <p className="mt-1 text-xs text-[#5C666B]">
+            Your desk allocation has been recorded for demonstration.
+          </p>
+
+          <div className="mt-4 rounded-xl border border-[#C6A66B]/50 bg-[#FAF8F3] p-3.5">
+            <p className="text-[10px] font-bold tracking-widest text-[#927A55] uppercase">
               Booking Reference
             </p>
-            <p className="font-heading text-2xl font-black tracking-widest text-[#283746]">
+            <p className="mt-1 font-heading text-xl font-extrabold tracking-widest text-[#111416]">
               {booking.bookingRef}
             </p>
           </div>
 
-          <div className="mt-4 space-y-2 rounded-2xl border border-[#E5EEF6] bg-[#FAFBFD] p-4 text-left text-xs">
+          <div className="mt-4 space-y-2 rounded-xl border border-[#EAE6DC] bg-white p-4 text-left text-xs">
             <div className="flex justify-between">
-              <span className="text-[#5C6F82]">Seat</span>
-              <span className="font-heading font-extrabold text-[#283746]">
+              <span className="text-[#5C666B]">Seat</span>
+              <span className="font-bold text-[#111416]">
                 {seat.seatNumber} {zone ? `(${zone.name})` : ''}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#5C6F82]">Duration</span>
-              <span className="font-heading font-extrabold text-[#283746]">
-                {booking.sessionDurationMins} minutes
-              </span>
+              <span className="text-[#5C666B]">Duration</span>
+              <span className="font-bold text-[#111416]">{booking.sessionDurationMins} mins</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#5C6F82]">Start</span>
-              <span className="font-heading font-extrabold text-[#283746]">
-                {formatDateTime(booking.startTime)}
-              </span>
+              <span className="text-[#5C666B]">Start</span>
+              <span className="font-bold text-[#111416]">{formatDateTime(booking.startTime)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#5C6F82]">End</span>
-              <span className="font-heading font-extrabold text-[#356B91]">
-                {formatDateTime(booking.endTime)}
-              </span>
+              <span className="text-[#5C666B]">Expected End</span>
+              <span className="font-bold text-[#39A879]">{formatDateTime(booking.endTime)}</span>
             </div>
           </div>
 
-          <div className="mt-4 rounded-2xl border border-[#FFE69A] bg-[#FFF5E6] p-3 text-[11px] text-[#6B4B10]">
-            Prototype Booking — Demonstration Only. Actual seat allocation is subject to library approval.
-          </div>
-
-          <div className="mt-5 flex flex-col gap-2.5">
+          <div className="mt-5 flex flex-col gap-2">
             <button
               type="button"
               onClick={() => navigate('/student/my-bookings')}
-              className="tactile-btn rounded-2xl bg-[#356B91] py-3 font-heading text-sm font-extrabold text-white shadow-sm hover:bg-[#2A5778]"
+              className="tactile-btn rounded-lg bg-[#111416] py-2.5 font-heading text-xs font-bold tracking-wider text-[#F5F2EA] uppercase"
             >
-              View My Bookings
+              Open My Bookings
             </button>
             <button
               type="button"
               onClick={() => navigate('/student/seat-finder')}
-              className="tactile-btn rounded-2xl border border-[#DCE7F2] bg-white py-2.5 font-heading text-xs font-bold text-[#283746]"
+              className="tactile-btn rounded-lg border border-[#E2DDD2] bg-white py-2 font-heading text-xs font-semibold text-[#202629]"
             >
               Back to Explore Library
             </button>
           </div>
         </div>
       </div>
-    </CozyStudentShell>
+    </ArchitecturalStudentShell>
   );
 }

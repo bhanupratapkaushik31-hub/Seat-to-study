@@ -2,36 +2,35 @@
 
 @layer base {
   :root {
-    --color-sky: #A9D8F2;
-    --color-ocean: #356B91;
-    --color-mint: #A9DDBD;
-    --color-cream: #FFF5E6;
-    --color-peach: #FFC9A8;
-    --color-lavender: #D9CBF4;
-    --color-yellow: #FFE69A;
-    --color-white: #FFFFFF;
-    --color-ink: #283746;
-    --color-muted: #5C6F82;
-    --color-border: #E6ECF2;
-
-    --color-available: #56B985;
-    --color-occupied: #E87979;
-    --color-reserved: #F0B95C;
-    --color-unavailable: #A3AAB4;
+    --arch-obsidian: #111416;
+    --arch-graphite: #202629;
+    --arch-slate: #414B50;
+    --arch-ivory: #F5F2EA;
+    --arch-white: #FFFFFF;
+    --arch-gold: #C6A66B;
+    --arch-bronze: #927A55;
+    --arch-cyan: #56C8D8;
+    --arch-emerald: #39A879;
+    --arch-red: #D86D6D;
+    --arch-stone-border: #E2DDD2;
   }
 
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background: linear-gradient(145deg, #EDF6FC 0%, #FFF7EB 48%, #F1F8F5 100%);
-    background-attachment: fixed;
-    color: #283746;
+    background-color: #F5F2EA;
+    color: #111416;
     line-height: 1.5;
     margin: 0;
   }
 
-  h1, h2, h3, h4, .font-heading, button, .font-cozy {
-    font-family: 'Nunito', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.01em;
+  h1, h2, h3, h4, .font-heading {
+    font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  .font-editorial {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    letter-spacing: -0.015em;
   }
 }
 
@@ -39,39 +38,46 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Cozy Campus World Cards & Surfaces */
-.cozy-card {
+/* Light Architectural Mode Surfaces */
+.arch-surface {
   background: #FFFFFF;
-  border: 1.5px solid #E5EEF6;
-  border-radius: 20px;
-  box-shadow: 0 8px 24px -6px rgba(53, 107, 145, 0.10), 0 2px 6px rgba(40, 55, 70, 0.04);
+  border: 1px solid #E2DDD2;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(17, 20, 22, 0.04), 0 8px 24px -12px rgba(17, 20, 22, 0.08);
 }
 
-.cozy-card-soft {
-  background: linear-gradient(180deg, #FFFFFF 0%, #FAFBFD 100%);
-  border: 1.5px solid #E5EEF6;
-  border-radius: 20px;
-  box-shadow: 0 10px 28px -8px rgba(53, 107, 145, 0.12);
+.arch-surface-ivory {
+  background: #FAF8F3;
+  border: 1px solid #E2DDD2;
+  border-radius: 14px;
 }
 
-.cozy-sidebar-bg {
-  background: linear-gradient(180deg, #2D3F70 0%, #35588A 55%, #2D4A76 100%);
+/* Dark Digital Twin Mode Surfaces */
+.twin-shell {
+  background-color: #111416;
+  color: #F5F2EA;
 }
 
-/* Gentle floating motion */
-@keyframes cozyFloat {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
+.twin-panel {
+  background: rgba(32, 38, 41, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(14px);
+  border-radius: 14px;
+  box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.55);
 }
 
+.twin-hud {
+  background: rgba(17, 20, 22, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+  border-radius: 12px;
+}
+
+/* Refined Motion Keyframes */
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -82,33 +88,11 @@
 @keyframes scaleIn {
   from {
     opacity: 0;
-    transform: scale(0.95) translateY(6px);
+    transform: scale(0.97) translateY(4px);
   }
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -117,97 +101,70 @@
     transform: scale(0.95);
     opacity: 0.75;
   }
-  70% {
-    transform: scale(2.1);
+  75% {
+    transform: scale(2.0);
     opacity: 0;
   }
   100% {
-    transform: scale(2.1);
+    transform: scale(2.0);
     opacity: 0;
   }
-}
-
-@keyframes popPin {
-  0% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.22);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.animate-cozy-float {
-  animation: cozyFloat 4.2s ease-in-out infinite;
 }
 
 .animate-page-enter {
-  animation: fadeInUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeInUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-card-enter {
-  animation: fadeInUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(var(--stagger, 0) * 50ms);
+  animation: fadeInUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 45ms);
 }
 
 .animate-modal-in {
-  animation: scaleIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.animate-toast-in {
-  animation: slideInRight 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.animate-slide-down {
-  animation: slideDown 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-pulse-ring {
-  animation: pulseRing 2.1s cubic-bezier(0.24, 0, 0.38, 1) infinite;
-}
-
-.animate-pop {
-  animation: popPin 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: pulseRing 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
 .interactive-lift {
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.2s ease;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.18s ease;
 }
 
 .interactive-lift:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 26px -6px rgba(53, 107, 145, 0.16);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -10px rgba(17, 20, 22, 0.14);
 }
 
 .tactile-btn {
-  transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+  transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1),
     background-color 0.15s ease,
     border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    color 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .tactile-btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
-/* Custom cozy scrollbar */
+/* Custom architectural scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(53, 107, 145, 0.22);
+  background: rgba(65, 75, 80, 0.28);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(53, 107, 145, 0.38);
+  background: rgba(65, 75, 80, 0.48);
 }
 
 @media print {
@@ -235,14 +192,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-cozy-float,
   .animate-page-enter,
   .animate-card-enter,
   .animate-modal-in,
-  .animate-toast-in,
-  .animate-slide-down,
-  .animate-pulse-ring,
-  .animate-pop {
+  .animate-pulse-ring {
     animation: none !important;
   }
   .interactive-lift,
