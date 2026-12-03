@@ -45,17 +45,19 @@ export const ActivityLogPage: React.FC = () => {
     <div className="animate-page-enter space-y-5">
       <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
         <div>
-          <span className="font-heading text-[10px] font-bold tracking-widest text-[#C6A66B] uppercase">
+          <span className="text-[10px] font-semibold tracking-widest text-[#C5A46D] uppercase">
             Audit Trail
           </span>
-          <h1 className="font-editorial text-3xl font-semibold text-white">Activity Log</h1>
+          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F7F5EF]">
+            Activity Log
+          </h1>
         </div>
 
         <select
           id="log-filter"
           value={actionFilter}
           onChange={(e) => setActionFilter(e.target.value as 'all' | ActivityActionType)}
-          className="rounded-lg border border-white/12 bg-[#202629] px-3 py-2 font-heading text-xs font-semibold text-white focus:border-[#56C8D8] focus:outline-none"
+          className="rounded-xl border border-white/12 bg-[#1B2C26] px-3.5 py-2 text-xs font-semibold text-white focus:border-[#C5A46D] focus:outline-none"
         >
           <option value="all">All Events ({db.activityLog.length})</option>
           {Object.entries(ACTION_LABELS).map(([key, label]) => (
@@ -66,7 +68,7 @@ export const ActivityLogPage: React.FC = () => {
         </select>
       </div>
 
-      <div className="twin-panel p-5 sm:p-6">
+      <div className="ql-admin-panel p-5 sm:p-6">
         {filtered.length === 0 ? (
           <div className="py-10 text-center text-sm text-[#9EA7AC]">
             <History className="mx-auto mb-2 h-6 w-6" />
@@ -83,7 +85,7 @@ export const ActivityLogPage: React.FC = () => {
                   >
                     <Icon className="h-4 w-4" />
                   </span>
-                  <div className="flex-1 rounded-xl border border-white/10 bg-[#111416] p-3.5 text-xs">
+                  <div className="flex-1 rounded-xl border border-white/10 bg-[#101D19] p-3.5 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="font-heading font-bold text-white">

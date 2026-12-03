@@ -9,20 +9,20 @@ interface ZoneBadgeProps {
 
 export const ZoneBadge: React.FC<ZoneBadgeProps> = ({ zoneType, size = 'md' }) => {
   const isQuiet = zoneType === 'Quiet Zone';
-  const padding = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-xs';
+  const padding = size === 'sm' ? 'px-2.5 py-0.5 text-[11px]' : 'px-3 py-1 text-xs';
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded border font-medium ${padding} ${
+      className={`inline-flex items-center gap-1.5 rounded-full border font-medium ${padding} ${
         isQuiet
-          ? 'border-[#17324D]/20 bg-[#17324D]/5 text-[#17324D]'
-          : 'border-[#416784]/25 bg-[#416784]/10 text-[#2E4D66]'
+          ? 'border-[#193B32]/20 bg-[#DCE7DC]/60 text-[#193B32]'
+          : 'border-[#C5A46D]/35 bg-[#C5A46D]/12 text-[#8B6B35]'
       }`}
     >
       {isQuiet ? (
-        <VolumeX className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <VolumeX className="h-3 w-3 shrink-0" aria-hidden="true" />
       ) : (
-        <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <Users className="h-3 w-3 shrink-0" aria-hidden="true" />
       )}
       <span>{zoneType}</span>
     </span>

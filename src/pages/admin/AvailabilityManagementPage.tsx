@@ -8,9 +8,9 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 
 const ALL_STATUSES: { value: AvailabilityStatus; activeCls: string }[] = [
   { value: 'Available', activeCls: 'border-[#39A879] bg-[#39A879] text-white' },
-  { value: 'Moderate', activeCls: 'border-[#C6A66B] bg-[#C6A66B] text-[#111416]' },
-  { value: 'Busy', activeCls: 'border-[#D86D6D] bg-[#D86D6D] text-white' },
-  { value: 'Not Checked', activeCls: 'border-[#6E777C] bg-[#6E777C] text-white' },
+  { value: 'Moderate', activeCls: 'border-[#C5A46D] bg-[#C5A46D] text-[#193B32]' },
+  { value: 'Busy', activeCls: 'border-[#C87972] bg-[#C87972] text-white' },
+  { value: 'Not Checked', activeCls: 'border-[#777B75] bg-[#777B75] text-white' },
 ];
 
 export const AvailabilityManagementPage: React.FC = () => {
@@ -50,16 +50,16 @@ export const AvailabilityManagementPage: React.FC = () => {
   return (
     <div className="animate-page-enter space-y-5">
       <div className="border-b border-white/10 pb-4">
-        <span className="font-heading text-[10px] font-bold tracking-widest text-[#C6A66B] uppercase">
+        <span className="text-[10px] font-semibold tracking-widest text-[#C5A46D] uppercase">
           Manual Operations Checks
         </span>
-        <h1 className="font-editorial text-3xl font-semibold text-white">
+        <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F7F5EF]">
           Availability Management
         </h1>
       </div>
 
-      <div className="twin-panel flex items-start gap-2.5 p-4 text-xs text-[#A6B0B5]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#56C8D8]" />
+      <div className="ql-admin-panel flex items-start gap-2.5 p-4 text-xs text-[#DCE7DC]/80">
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#C5A46D]" />
         <p>
           Freshness threshold:{' '}
           <strong className="text-white">{db.settings.staleThresholdMinutes} minutes</strong>.
@@ -81,11 +81,11 @@ export const AvailabilityManagementPage: React.FC = () => {
           return (
             <section
               key={area.id}
-              className={`twin-panel p-5 ${
+              className={`ql-admin-panel p-5 ${
                 isHighlighted
-                  ? 'border-[#56C8D8]/60 ring-1 ring-[#56C8D8]/30'
+                  ? 'border-[#C5A46D]/60 ring-1 ring-[#C5A46D]/30'
                   : stale
-                    ? 'border-[#C6A66B]/60'
+                    ? 'border-[#C5A46D]/60'
                     : ''
               }`}
             >
@@ -101,7 +101,7 @@ export const AvailabilityManagementPage: React.FC = () => {
                 </div>
 
                 <div className="flex flex-col items-start gap-1 md:items-end">
-                  <span className="rounded border border-white/15 bg-[#111416] px-2.5 py-0.5 font-heading text-xs font-bold text-[#56C8D8]">
+                  <span className="rounded-full border border-white/15 bg-[#101D19] px-3 py-0.5 text-xs font-semibold text-[#C5A46D]">
                     {area.availabilityStatus}
                   </span>
                   <div className="flex items-center gap-1.5 text-xs text-[#9EA7AC] tabular-nums">
@@ -175,10 +175,10 @@ export const AvailabilityManagementPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleRequestUpdate(area)}
-                    className={`tactile-btn inline-flex w-full items-center justify-center gap-1.5 rounded-lg py-2 font-heading text-xs font-bold ${
+                    className={`tactile-btn inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold ${
                       hasChanged
-                        ? 'bg-[#56C8D8] text-[#111416]'
-                        : 'border border-white/15 bg-[#111416] text-white hover:border-[#56C8D8]'
+                        ? 'bg-[#C5A46D] text-[#193B32]'
+                        : 'border border-white/15 bg-[#101D19] text-[#F7F5EF] hover:border-[#C5A46D]'
                     }`}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />

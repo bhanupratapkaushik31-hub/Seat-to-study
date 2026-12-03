@@ -47,30 +47,32 @@ export const ManageAreasPage: React.FC = () => {
     <div className="animate-page-enter space-y-5">
       <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
         <div>
-          <span className="font-heading text-[10px] font-bold tracking-widest text-[#C6A66B] uppercase">
+          <span className="text-[10px] font-semibold tracking-widest text-[#C5A46D] uppercase">
             Spatial Directory
           </span>
-          <h1 className="font-editorial text-3xl font-semibold text-white">Manage Study Areas</h1>
+          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F7F5EF]">
+            Manage Study Areas
+          </h1>
         </div>
 
         <Link
           to="/admin/areas/new"
-          className="tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#56C8D8] px-4 py-2 font-heading text-xs font-bold text-[#111416] hover:bg-[#72D4E1]"
+          className="tactile-btn inline-flex items-center gap-1.5 rounded-xl bg-[#C5A46D] px-4 py-2 text-xs font-semibold text-[#193B32] hover:bg-[#D2B47E]"
         >
           <Plus className="h-4 w-4" />
           <span>Add Study Area</span>
         </Link>
       </div>
 
-      <div className="twin-panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="ql-admin-panel flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8C969C]" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#DCE7DC]/55" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter by area name, floor section, or code..."
-            className="w-full rounded-lg border border-white/12 bg-[#111416] py-2 pr-3 pl-9 text-xs text-white focus:border-[#56C8D8] focus:outline-none"
+            className="w-full rounded-xl border border-white/12 bg-[#101D19] py-2 pr-3 pl-9 text-xs text-white focus:border-[#C5A46D] focus:outline-none"
           />
         </div>
 
@@ -80,10 +82,10 @@ export const ManageAreasPage: React.FC = () => {
               key={z}
               type="button"
               onClick={() => setZoneFilter(z)}
-              className={`rounded-lg px-3 py-1.5 font-heading text-xs font-semibold ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
                 zoneFilter === z
-                  ? 'bg-[#C6A66B] text-[#111416]'
-                  : 'bg-[#111416] text-[#A6B0B5] hover:text-white'
+                  ? 'bg-[#C5A46D] text-[#193B32]'
+                  : 'bg-[#101D19] text-[#DCE7DC]/75 hover:text-white'
               }`}
             >
               {z === 'all' ? 'All Zones' : z}
@@ -93,7 +95,7 @@ export const ManageAreasPage: React.FC = () => {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="twin-panel p-10 text-center text-sm text-[#9EA7AC]">
+        <div className="ql-admin-panel p-10 text-center text-sm text-[#DCE7DC]/70">
           No study areas match your search criteria.
         </div>
       ) : (
@@ -105,7 +107,7 @@ export const ManageAreasPage: React.FC = () => {
               db.settings.staleThresholdMinutes
             );
             return (
-              <article key={area.id} className="twin-panel flex flex-col justify-between p-5">
+              <article key={area.id} className="ql-admin-panel flex flex-col justify-between p-5">
                 <div className="grid grid-cols-1 items-center gap-4 sm:grid-cols-12">
                   <div className="h-28 overflow-hidden rounded-xl border border-white/10 sm:col-span-5">
                     <ArchitecturalCadDeskPreview
@@ -120,7 +122,7 @@ export const ManageAreasPage: React.FC = () => {
                   <div className="space-y-2 sm:col-span-7">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <h2 className="font-heading text-base font-bold text-white">{area.name}</h2>
-                      <span className="rounded border border-white/15 bg-[#111416] px-2 py-0.5 font-heading text-[10px] font-bold text-[#56C8D8]">
+                      <span className="rounded-full border border-white/15 bg-[#101D19] px-2.5 py-0.5 text-[10px] font-semibold text-[#C5A46D]">
                         {area.availabilityStatus}
                         {stale && ' · Stale'}
                       </span>
@@ -155,14 +157,14 @@ export const ManageAreasPage: React.FC = () => {
                   <div className="flex items-center gap-1.5">
                     <Link
                       to={`/admin/availability?areaId=${area.id}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-[#111416] px-3 py-1.5 font-heading text-xs font-semibold text-[#56C8D8]"
+                      className="inline-flex items-center gap-1 rounded-xl border border-white/12 bg-[#101D19] px-3 py-1.5 text-xs font-semibold text-[#C5A46D]"
                     >
                       <CheckSquare className="h-3.5 w-3.5" />
                       <span>Status</span>
                     </Link>
                     <Link
                       to={`/admin/areas/${area.id}/edit`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-[#111416] px-3 py-1.5 font-heading text-xs font-semibold text-white"
+                      className="inline-flex items-center gap-1 rounded-xl border border-white/12 bg-[#101D19] px-3 py-1.5 text-xs font-semibold text-white"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       <span>Edit</span>

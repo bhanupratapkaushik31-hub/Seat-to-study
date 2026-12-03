@@ -1,40 +1,59 @@
 import React, { useMemo, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Award,
+  BarChart3,
   Bell,
+  BookMarked,
+  BookOpen,
+  CalendarCheck,
   ChevronDown,
+  Compass,
+  Home,
   MapPin,
   Menu,
   MessageSquare,
   RotateCcw,
   Search,
   Shield,
+  Timer,
   User,
   X,
 } from 'lucide-react';
 import { useSeatFinder } from '../../context/SeatFinderContext';
-import { ArchitecturalLogoMark } from './ArchitecturalVisuals';
+import { ArchitecturalLogoMark, BotanicalSidebarAccent } from './ArchitecturalVisuals';
 
-const TOP_NAV = [
-  { to: '/student', label: 'Dashboard', end: true },
-  { to: '/student/seat-finder', label: 'Explore Library' },
-  { to: '/student/my-bookings', label: 'My Bookings' },
-  { to: '/student/stats', label: 'Analytics' },
-  { to: '/student/achievements', label: 'Milestones' },
-  { to: '/student/directory', label: 'Directory' },
+interface NavEntry {
+  to: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  end?: boolean;
+}
+
+const STUDENT_NAV: NavEntry[] = [
+  { to: '/student', label: 'Home', icon: Home, end: true },
+  { to: '/student/explore', label: 'Explore Library', icon: Compass },
+  { to: '/student/seat-finder', label: 'Interactive Map', icon: MapPin },
+  { to: '/student/my-bookings', label: 'My Bookings', icon: CalendarCheck },
+  { to: '/student/stats', label: 'Study Analytics', icon: BarChart3 },
+  { to: '/student/achievements', label: 'Achievements', icon: Award },
+  { to: '/student/directory', label: 'Library Directory', icon: BookOpen },
+  { to: '/student/focus', label: 'Focus Mode', icon: Timer },
+  { to: '/student/feedback', label: 'Feedback', icon: MessageSquare },
+  { to: '/student/profile', label: 'Profile', icon: User },
 ];
 
 export const ArchitecturalStudentShell: React.FC<{
   children: React.ReactNode;
-  darkTwinMode?: boolean;
-}> = ({ children, darkTwinMode = false }) => {
+  darkFocusMode?: boolean;
+}> = ({ children, darkFocusMode = false }) => {
   const {
     seats,
     zones,
     floors,
     gamification,
+    currentStudentBookings,
     selectFloor,
     selectZone,
     selectSeat,
@@ -44,11 +63,17 @@ export const ArchitecturalStudentShell: React.FC<{
   } = useSeatFinder();
 
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+
+  const isHomeRoute = location.pathname === '/' || location.pathname === '/student';
+  const activeUpcomingCount = currentStudentBookings.filter(
+    (b) => b.status === 'active' || b.status === 'upcoming'
+  ).length;
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -97,305 +122,380 @@ export const ArchitecturalStudentShell: React.FC<{
   const notifications = [
     {
       id: 'n1',
-      title: 'Digital Twin Synchronized',
-      desc: 'Floor occupancy telemetry across Ground, First & Second levels is active.',
+      title: 'Live Floor Map Ready',
+      desc: 'Inspect real-time seat states across Ground, First, and Second floors.',
       time: 'Live',
     },
     {
       id: 'n2',
-      title: `${gamification.studyStreakDays}-Day Focus Continuity`,
-      desc: `Current standing: ${gamification.levelTitle} (${gamification.focusPoints} pts).`,
+      title: `${gamification.studyStreakDays}-Day Study Continuity`,
+      desc: `${gamification.levelTitle} · ${gamification.focusPoints} Focus Points accumulated.`,
       time: 'Today',
     },
     {
       id: 'n3',
-      title: 'Illustrative Availability',
-      desc: 'Seat availability and reservations use prototype data pending library integration.',
+      title: 'Demonstration Data Mode',
+      desc: 'All bookings & occupancy sync locally in browser storage without a live server.',
       time: 'Notice',
     },
   ];
 
-  const shellBg = darkTwinMode
-    ? 'bg-[#111416] text-[#F5F2EA]'
-    : 'bg-[#F5F2EA] text-[#111416]';
-  const headerBg = darkTwinMode
-    ? 'border-white/10 bg-[#111416]/90 text-[#F5F2EA]'
-    : 'border-[#E2DDD2] bg-white/95 text-[#111416]';
-
-  return (
-    <div className={`flex min-h-screen flex-col transition-colors duration-300 ${shellBg}`}>
-      {/* Architectural Top Bar */}
-      <header className={`no-print sticky top-0 z-40 border-b backdrop-blur-md ${headerBg}`}>
-        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          {/* Left: Brand + Mobile Toggle */}
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileOpen((v) => !v)}
-              aria-label="Toggle navigation menu"
-              className={`inline-flex items-center justify-center rounded-lg border p-2 lg:hidden ${
-                darkTwinMode
-                  ? 'border-white/15 bg-[#202629] text-[#F5F2EA]'
-                  : 'border-[#E2DDD2] bg-[#FAF8F3] text-[#111416]'
-              }`}
-            >
-              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
-
-            <Link to="/student" className="flex items-center gap-3 focus:outline-none">
-              <ArchitecturalLogoMark size={36} darkSurface={darkTwinMode} />
-              <div className="leading-tight">
-                <span className="block font-heading text-sm font-bold tracking-tight">
-                  A Seat to Study
-                </span>
-                <span
-                  className={`block text-[11px] font-medium ${
-                    darkTwinMode ? 'text-[#9EA7AC]' : 'text-[#5C666B]'
-                  }`}
-                >
-                  Smart Library Seat Finder
-                </span>
-              </div>
-            </Link>
+  const SidebarContent = (
+    <div className="flex h-full flex-col justify-between bg-[#193B32] text-[#F7F5EF] select-none">
+      <div className="px-4 pt-5">
+        <Link
+          to="/student"
+          onClick={() => setMobileOpen(false)}
+          className="mb-6 flex items-center gap-3 rounded-xl px-2 py-1 focus:outline-none"
+        >
+          <ArchitecturalLogoMark size={38} darkSurface />
+          <div>
+            <p className="font-editorial text-lg font-semibold leading-none tracking-tight text-[#F7F5EF]">
+              A Seat to Study
+            </p>
+            <p className="mt-1 text-[10px] font-medium tracking-wider text-[#C5A46D] uppercase">
+              Smart Library Seat Finder
+            </p>
           </div>
+        </Link>
 
-          {/* Center: Minimalist Architectural Nav */}
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary Navigation">
-            {TOP_NAV.map(({ to, label, end }) => (
+        <nav className="space-y-1" aria-label="Student Portal Navigation">
+          {STUDENT_NAV.map((item) => {
+            const Icon = item.icon;
+            const customActive =
+              item.to === '/student' ? isHomeRoute : undefined;
+
+            return (
               <NavLink
-                key={to}
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  `rounded-lg px-3 py-1.5 font-heading text-xs font-semibold transition-colors ${
-                    isActive
-                      ? darkTwinMode
-                        ? 'bg-[#202629] text-[#56C8D8] ring-1 ring-[#56C8D8]/40'
-                        : 'bg-[#111416] text-[#F5F2EA]'
-                      : darkTwinMode
-                        ? 'text-[#A6B0B5] hover:bg-white/5 hover:text-white'
-                        : 'text-[#414B50] hover:bg-[#EDE9DF] hover:text-[#111416]'
-                  }`
-                }
-              >
-                {label}
-              </NavLink>
-            ))}
-          </nav>
-
-          {/* Right: Search, Points/Level, Notifications, Profile */}
-          <div className="flex items-center gap-2.5">
-            {/* Compact Search */}
-            <div className="relative hidden md:block md:w-52 xl:w-64">
-              <Search
-                className={`pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 ${
-                  darkTwinMode ? 'text-[#879298]' : 'text-[#6A7479]'
-                }`}
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search seat or zone..."
-                className={`w-full rounded-lg border py-1.5 pr-3 pl-8 text-xs focus:outline-none ${
-                  darkTwinMode
-                    ? 'border-white/12 bg-[#202629] text-white placeholder-[#7C868C] focus:border-[#56C8D8]'
-                    : 'border-[#E2DDD2] bg-[#FAF8F3] text-[#111416] placeholder-[#788287] focus:border-[#927A55] focus:bg-white'
-                }`}
-              />
-
-              <AnimatePresence>
-                {searchFocused && searchResults.length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 2 }}
-                    className={`absolute top-full right-0 left-0 z-50 mt-1.5 overflow-hidden rounded-xl border p-1 shadow-2xl ${
-                      darkTwinMode
-                        ? 'border-white/15 bg-[#202629] text-white'
-                        : 'border-[#E2DDD2] bg-white text-[#111416]'
-                    }`}
-                  >
-                    {searchResults.map((res) => (
-                      <button
-                        key={res.id}
-                        type="button"
-                        onMouseDown={() => handlePickResult(res)}
-                        className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs ${
-                          darkTwinMode ? 'hover:bg-white/10' : 'hover:bg-[#F5F2EA]'
-                        }`}
-                      >
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#C6A66B]" />
-                        <div className="min-w-0">
-                          <p className="truncate font-heading font-semibold">{res.title}</p>
-                          <p className="truncate text-[10px] opacity-70">{res.subtitle}</p>
-                        </div>
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Focus Points & Level Pill */}
-            <Link
-              to="/student/achievements"
-              className={`hidden items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-semibold sm:inline-flex ${
-                darkTwinMode
-                  ? 'border-[#C6A66B]/30 bg-[#202629] text-[#F5F2EA]'
-                  : 'border-[#E2DDD2] bg-[#FAF8F3] text-[#202629]'
-              }`}
-              title="Focus Points & Standing"
-            >
-              <Award className="h-3.5 w-3.5 text-[#C6A66B]" />
-              <span className="tabular-nums">{gamification.focusPoints} pts</span>
-              <span
-                className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                  darkTwinMode
-                    ? 'bg-[#C6A66B]/20 text-[#C6A66B]'
-                    : 'bg-[#111416] text-[#F5F2EA]'
-                }`}
-              >
-                L{gamification.levelNumber}
-              </span>
-            </Link>
-
-            {/* Notifications */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setNotifOpen((o) => !o);
-                  setProfileOpen(false);
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) => {
+                  const active = customActive !== undefined ? customActive : isActive;
+                  return `flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] transition-all duration-150 ${
+                    active
+                      ? 'bg-[#F7F5EF] font-semibold text-[#193B32] shadow-xs'
+                      : 'font-medium text-[#DCE7DC]/85 hover:bg-[#30483B]/75 hover:text-[#FFFFFF]'
+                  }`;
                 }}
-                aria-label="Notifications"
-                className={`relative flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
-                  darkTwinMode
-                    ? 'border-white/12 bg-[#202629] text-[#D7DDE0] hover:border-white/25'
-                    : 'border-[#E2DDD2] bg-[#FAF8F3] text-[#202629] hover:bg-white'
-                }`}
               >
-                <Bell className="h-4 w-4" />
-                <span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-[#39A879]" />
-              </button>
-
-              <AnimatePresence>
-                {notifOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 4 }}
-                    className={`absolute right-0 z-50 mt-2 w-80 rounded-xl border p-3.5 shadow-2xl ${
-                      darkTwinMode
-                        ? 'border-white/15 bg-[#202629] text-[#F5F2EA]'
-                        : 'border-[#E2DDD2] bg-white text-[#111416]'
-                    }`}
-                  >
-                    <div className="mb-2 flex items-center justify-between border-b border-current/10 pb-2">
-                      <span className="font-heading text-xs font-bold tracking-wider uppercase">
-                        System Notices
+                {({ isActive }) => {
+                  const active = customActive !== undefined ? customActive : isActive;
+                  return (
+                    <>
+                      <span className="flex items-center gap-2.5">
+                        <Icon
+                          className={`h-4 w-4 shrink-0 ${
+                            active ? 'text-[#193B32]' : 'text-[#C5A46D]'
+                          }`}
+                        />
+                        <span>{item.label}</span>
                       </span>
-                      <span className="text-[10px] font-semibold text-[#C6A66B]">Live</span>
-                    </div>
-                    <div className="space-y-2">
-                      {notifications.map((n) => (
-                        <div
-                          key={n.id}
-                          className={`rounded-lg border p-2.5 text-xs ${
-                            darkTwinMode
-                              ? 'border-white/10 bg-[#111416]'
-                              : 'border-[#EAE6DC] bg-[#FAF8F3]'
+                      {item.to === '/student/my-bookings' && activeUpcomingCount > 0 && (
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                            active
+                              ? 'bg-[#193B32] text-[#F7F5EF]'
+                              : 'bg-[#C5A46D] text-[#193B32]'
                           }`}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="font-heading font-semibold">{n.title}</span>
-                            <span className="text-[10px] opacity-60">{n.time}</span>
-                          </div>
-                          <p className="mt-0.5 text-[11px] opacity-75">{n.desc}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                          {activeUpcomingCount}
+                        </span>
+                      )}
+                    </>
+                  );
+                }}
+              </NavLink>
+            );
+          })}
+        </nav>
+      </div>
 
-            {/* Profile Menu */}
-            <div className="relative">
+      {/* Bottom Editorial Note & Botanical Detail */}
+      <div className="relative overflow-hidden px-4 pt-3 pb-4">
+        <div className="rounded-xl border border-[#C5A46D]/25 bg-[#143028] p-3.5 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-[#C5A46D]">Study · Book · Focus</span>
+            <BookMarked className="h-3.5 w-3.5 text-[#C5A46D]" />
+          </div>
+          <p className="mt-1 text-[11px] leading-relaxed text-[#DCE7DC]/80">
+            Lovely Professional University Central Library · Quiet Luxury Twin
+          </p>
+          <div className="mt-2.5 flex items-center justify-between border-t border-white/10 pt-2">
+            <span className="text-[10px] font-medium text-[#DCE7DC]/70">Demo Mode Active</span>
+            <Link
+              to="/admin/login"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C5A46D] hover:text-[#F7F5EF]"
+            >
+              <Shield className="h-3 w-3" />
+              <span>Admin</span>
+            </Link>
+          </div>
+        </div>
+        <div className="mt-2 -mb-4">
+          <BotanicalSidebarAccent />
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      className={`flex min-h-screen w-full transition-colors duration-200 ${
+        darkFocusMode ? 'bg-[#13211D] text-[#F7F5EF]' : 'bg-[#F7F5EF] text-[#193B32]'
+      }`}
+    >
+      {/* Desktop Forest Green Sidebar */}
+      <aside className="no-print hidden w-64 shrink-0 border-r border-[#122B24] bg-[#193B32] lg:block">
+        <div className="sticky top-0 h-screen overflow-y-auto">{SidebarContent}</div>
+      </aside>
+
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="no-print fixed inset-0 z-50 flex lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileOpen(false)}
+              className="fixed inset-0 bg-[#193B32]/55 backdrop-blur-xs"
+            />
+            <motion.div
+              initial={{ x: -272 }}
+              animate={{ x: 0 }}
+              exit={{ x: -272 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+              className="relative z-10 flex h-full w-68 max-w-[85vw] flex-col bg-[#193B32] shadow-2xl"
+            >
               <button
                 type="button"
-                onClick={() => {
-                  setProfileOpen((o) => !o);
-                  setNotifOpen(false);
-                }}
-                className={`flex items-center gap-2 rounded-lg border py-1 pr-2.5 pl-1.5 text-xs font-semibold transition-colors ${
-                  darkTwinMode
-                    ? 'border-white/12 bg-[#202629] text-[#F5F2EA] hover:border-white/25'
-                    : 'border-[#E2DDD2] bg-white text-[#111416] hover:bg-[#FAF8F3]'
+                onClick={() => setMobileOpen(false)}
+                aria-label="Close navigation drawer"
+                className="absolute top-4 right-4 z-20 rounded-lg p-1.5 text-[#DCE7DC] hover:bg-white/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <div className="h-full overflow-y-auto">{SidebarContent}</div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Editorial Bar */}
+        <header
+          className={`no-print sticky top-0 z-30 border-b px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8 ${
+            darkFocusMode
+              ? 'border-white/10 bg-[#13211D]/90 text-[#F7F5EF]'
+              : 'border-[#E5E0D5] bg-[#FFFFFF]/92 text-[#193B32]'
+          }`}
+        >
+          <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-3">
+            <div className="flex flex-1 items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                aria-label="Open navigation drawer"
+                className={`rounded-lg border p-2 lg:hidden ${
+                  darkFocusMode
+                    ? 'border-white/15 bg-[#1B2C26] text-[#F7F5EF]'
+                    : 'border-[#E5E0D5] bg-[#F7F5EF] text-[#193B32]'
                 }`}
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#111416] font-heading text-[11px] font-bold text-[#C6A66B] ring-1 ring-[#C6A66B]/40">
-                  {gamification.avatarInitials}
-                </span>
-                <span className="hidden sm:inline">{gamification.studentName}</span>
-                <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                <Menu className="h-4 w-4" />
               </button>
 
-              <AnimatePresence>
-                {profileOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 4 }}
-                    className={`absolute right-0 z-50 mt-2 w-60 rounded-xl border p-2 shadow-2xl ${
-                      darkTwinMode
-                        ? 'border-white/15 bg-[#202629] text-[#F5F2EA]'
-                        : 'border-[#E2DDD2] bg-white text-[#111416]'
-                    }`}
-                  >
-                    <div
-                      className={`mb-1.5 rounded-lg p-2.5 ${
-                        darkTwinMode ? 'bg-[#111416]' : 'bg-[#F5F2EA]'
-                      }`}
-                    >
-                      <p className="font-heading text-xs font-bold">{gamification.studentName}</p>
-                      <p className="text-[11px] text-[#927A55]">
-                        {gamification.levelTitle} · {gamification.focusPoints} pts
-                      </p>
-                    </div>
+              {/* Search Seats / Zones */}
+              <div className="relative w-full max-w-md">
+                <Search
+                  className={`pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 ${
+                    darkFocusMode ? 'text-[#DCE7DC]/60' : 'text-[#777B75]'
+                  }`}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search seats, zones or floors..."
+                  aria-label="Search seats, zones or floors"
+                  className={`w-full rounded-xl border py-2 pr-3 pl-9 text-xs transition-colors focus:outline-none ${
+                    darkFocusMode
+                      ? 'border-white/12 bg-[#1B2C26] text-[#F7F5EF] placeholder:text-[#DCE7DC]/50 focus:border-[#C5A46D]'
+                      : 'border-[#E5E0D5] bg-[#F7F5EF] text-[#193B32] placeholder:text-[#777B75] focus:border-[#193B32] focus:bg-white'
+                  }`}
+                />
 
-                    <div className="space-y-0.5 text-xs">
+                {searchFocused && searchResults.length > 0 && (
+                  <div className="absolute top-full left-0 z-50 mt-2 w-full rounded-xl border border-[#E5E0D5] bg-white p-1.5 text-[#193B32] shadow-xl">
+                    {searchResults.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onMouseDown={() => handlePickResult(item)}
+                        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs hover:bg-[#F7F5EF]"
+                      >
+                        <div>
+                          <p className="font-semibold text-[#193B32]">{item.title}</p>
+                          <p className="text-[11px] text-[#777B75]">{item.subtitle}</p>
+                        </div>
+                        <span className="text-[10px] font-semibold tracking-wider text-[#C5A46D] uppercase">
+                          {item.kind}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right Telemetry Cluster */}
+            <div className="flex items-center gap-2 sm:gap-2.5">
+              {/* Notification Popover */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen((p) => !p);
+                    setProfileOpen(false);
+                  }}
+                  aria-label="Notifications"
+                  className={`relative rounded-xl border p-2 transition-colors ${
+                    darkFocusMode
+                      ? 'border-white/12 bg-[#1B2C26] text-[#F7F5EF] hover:border-[#C5A46D]'
+                      : 'border-[#E5E0D5] bg-[#F7F5EF] text-[#193B32] hover:border-[#C5A46D]'
+                  }`}
+                >
+                  <Bell className="h-4 w-4" />
+                  <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#C87972]" />
+                </button>
+
+                <AnimatePresence>
+                  {notifOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 4 }}
+                      className="absolute right-0 z-50 mt-2 w-80 rounded-2xl border border-[#E5E0D5] bg-white p-3.5 text-[#193B32] shadow-xl"
+                    >
+                      <div className="mb-2 flex items-center justify-between border-b border-[#EFECE4] pb-2">
+                        <span className="text-xs font-semibold text-[#193B32]">
+                          Library Telemetry
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setNotifOpen(false)}
+                          className="text-[#777B75] hover:text-[#193B32]"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <div className="space-y-2">
+                        {notifications.map((n) => (
+                          <div key={n.id} className="rounded-xl bg-[#F7F5EF] p-2.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-semibold text-[#193B32]">{n.title}</span>
+                              <span className="text-[10px] font-semibold text-[#C5A46D]">
+                                {n.time}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-[11px] leading-relaxed text-[#777B75]">{n.desc}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* Focus Points */}
+              <Link
+                to="/student/achievements"
+                className={`hidden items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold sm:inline-flex ${
+                  darkFocusMode
+                    ? 'border-[#C5A46D]/35 bg-[#1B2C26] text-[#F7F5EF]'
+                    : 'border-[#C5A46D]/45 bg-[#F7F5EF] text-[#193B32]'
+                }`}
+              >
+                <span className="text-[#C5A46D]">★</span>
+                <span className="tabular-nums">{gamification.focusPoints} pts</span>
+              </Link>
+
+              {/* Level Badge */}
+              <Link
+                to="/student/achievements"
+                className="hidden items-center rounded-xl bg-[#193B32] px-2.5 py-1.5 text-[11px] font-semibold text-[#F7F5EF] ring-1 ring-[#C5A46D]/40 md:inline-flex"
+              >
+                Lv. {gamification.levelNumber}
+              </Link>
+
+              {/* Student Profile Menu */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileOpen((p) => !p);
+                    setNotifOpen(false);
+                  }}
+                  className={`flex items-center gap-2 rounded-xl border px-2 py-1 text-left transition-colors ${
+                    darkFocusMode
+                      ? 'border-white/15 bg-[#1B2C26] text-[#F7F5EF]'
+                      : 'border-[#E5E0D5] bg-[#F7F5EF] text-[#193B32] hover:border-[#C5A46D]'
+                  }`}
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#193B32] text-[11px] font-bold text-[#C5A46D]">
+                    {gamification.avatarInitials}
+                  </span>
+                  <span className="hidden text-xs font-semibold sm:inline">
+                    {gamification.studentName}
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                </button>
+
+                <AnimatePresence>
+                  {profileOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 4 }}
+                      className="absolute right-0 z-50 mt-2 w-56 rounded-2xl border border-[#E5E0D5] bg-white p-1.5 text-[#193B32] shadow-xl"
+                    >
+                      <div className="border-b border-[#EFECE4] px-3 py-2">
+                        <p className="text-xs font-semibold text-[#193B32]">
+                          {gamification.studentName}
+                        </p>
+                        <p className="text-[11px] text-[#777B75]">
+                          {gamification.levelTitle} · {gamification.studyStreakDays}d streak
+                        </p>
+                      </div>
                       <Link
                         to="/student/profile"
                         onClick={() => setProfileOpen(false)}
-                        className={`flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium ${
-                          darkTwinMode ? 'hover:bg-white/10' : 'hover:bg-[#F5F2EA]'
-                        }`}
+                        className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#30483B] hover:bg-[#F7F5EF]"
                       >
-                        <User className="h-3.5 w-3.5 text-[#C6A66B]" />
-                        <span>Profile &amp; Preferences</span>
+                        <User className="h-3.5 w-3.5" />
+                        <span>Student Profile</span>
                       </Link>
                       <Link
-                        to="/student/feedback"
+                        to="/student/focus"
                         onClick={() => setProfileOpen(false)}
-                        className={`flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium ${
-                          darkTwinMode ? 'hover:bg-white/10' : 'hover:bg-[#F5F2EA]'
-                        }`}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#30483B] hover:bg-[#F7F5EF]"
                       >
-                        <MessageSquare className="h-3.5 w-3.5 text-[#56C8D8]" />
-                        <span>Submit Feedback</span>
+                        <Timer className="h-3.5 w-3.5" />
+                        <span>Focus Mode Timer</span>
                       </Link>
                       <Link
                         to="/admin/login"
                         onClick={() => setProfileOpen(false)}
-                        className={`flex items-center gap-2 rounded-lg px-2.5 py-2 font-semibold text-[#C6A66B] ${
-                          darkTwinMode ? 'hover:bg-white/10' : 'hover:bg-[#F5F2EA]'
-                        }`}
+                        className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#30483B] hover:bg-[#F7F5EF]"
                       >
-                        <Shield className="h-3.5 w-3.5" />
-                        <span>Operations Centre (Admin)</span>
+                        <Shield className="h-3.5 w-3.5 text-[#C5A46D]" />
+                        <span>Library Admin Portal</span>
                       </Link>
                       <button
                         type="button"
@@ -403,127 +503,59 @@ export const ArchitecturalStudentShell: React.FC<{
                           resetAll();
                           setProfileOpen(false);
                         }}
-                        className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium text-[#D86D6D] ${
-                          darkTwinMode ? 'hover:bg-white/10' : 'hover:bg-[#FFF5F5]'
-                        }`}
+                        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#C87972] hover:bg-[#C87972]/10"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
-                        <span>Reset Prototype State</span>
+                        <span>Reset Demo Session</span>
                       </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
           </div>
-        </div>
+        </header>
 
-        {/* Mobile Nav Drawer */}
+        {/* Recent Achievement Notification */}
         <AnimatePresence>
-          {mobileOpen && (
-            <motion.nav
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className={`overflow-hidden border-t lg:hidden ${
-                darkTwinMode ? 'border-white/10 bg-[#181C1F]' : 'border-[#E2DDD2] bg-white'
-              }`}
-            >
-              <div className="grid grid-cols-2 gap-1.5 p-3">
-                {TOP_NAV.map(({ to, label, end }) => (
-                  <NavLink
-                    key={to}
-                    to={to}
-                    end={end}
-                    onClick={() => setMobileOpen(false)}
-                    className={({ isActive }) =>
-                      `rounded-lg px-3 py-2 font-heading text-xs font-semibold ${
-                        isActive
-                          ? 'bg-[#111416] text-[#C6A66B]'
-                          : darkTwinMode
-                            ? 'text-[#B5BDC1]'
-                            : 'text-[#414B50]'
-                      }`
-                    }
-                  >
-                    {label}
-                  </NavLink>
-                ))}
-                <Link
-                  to="/student/feedback"
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-lg px-3 py-2 font-heading text-xs font-semibold text-[#927A55]"
+          {recentAchievementUnlock && (
+            <div className="no-print mx-auto mt-4 w-full max-w-[1400px] px-4 sm:px-6 lg:px-8">
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#C5A46D]/60 bg-[#FFFFFF] px-4 py-3 text-xs text-[#193B32] shadow-sm"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#DCE7DC] text-[#193B32]">
+                    <Award className="h-4 w-4 text-[#C5A46D]" />
+                  </span>
+                  <div>
+                    <p className="font-semibold text-[#193B32]">
+                      Milestone Reached: {recentAchievementUnlock.title}
+                    </p>
+                    <p className="text-[11px] text-[#777B75]">
+                      +{recentAchievementUnlock.points} Focus Points added to your academic record.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={dismissAchievementUnlock}
+                  className="rounded-lg border border-[#E5E0D5] px-3 py-1.5 text-[11px] font-semibold text-[#193B32] hover:bg-[#F7F5EF]"
                 >
-                  Feedback
-                </Link>
-                <Link
-                  to="/admin/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-lg px-3 py-2 font-heading text-xs font-semibold text-[#56C8D8]"
-                >
-                  Operations Centre
-                </Link>
-              </div>
-            </motion.nav>
+                  Dismiss
+                </button>
+              </motion.div>
+            </div>
           )}
         </AnimatePresence>
-      </header>
 
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
-        {children}
-      </main>
-
-      {/* Subtle Institutional Footer */}
-      <footer
-        className={`no-print border-t px-4 py-3.5 text-xs ${
-          darkTwinMode
-            ? 'border-white/10 bg-[#111416] text-[#858F94]'
-            : 'border-[#E2DDD2] bg-[#FAF8F3] text-[#5C666B]'
-        }`}
-      >
-        <div className="mx-auto flex max-w-[1440px] flex-col justify-between gap-2 sm:flex-row sm:items-center">
-          <span>
-            Lovely Professional University · A Seat to Study (Architectural Digital Twin Prototype)
-          </span>
-          <span>
-            Indicative occupancy data for demonstration; official allocations subject to library administration.
-          </span>
-        </div>
-      </footer>
-
-      {/* Milestone Notification Banner */}
-      <AnimatePresence>
-        {recentAchievementUnlock && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="fixed right-5 bottom-5 z-50 flex max-w-sm items-center gap-3 rounded-xl border border-[#C6A66B] bg-[#111416] p-4 text-[#F5F2EA] shadow-2xl"
-          >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#C6A66B]/20 text-[#C6A66B]">
-              <Award className="h-5 w-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="font-heading text-[10px] font-bold tracking-wider text-[#C6A66B] uppercase">
-                Milestone Achieved
-              </p>
-              <p className="font-heading text-sm font-bold">{recentAchievementUnlock.title}</p>
-              <p className="text-[11px] text-[#A6B0B5]">
-                +{recentAchievementUnlock.points} Focus Points
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={dismissAchievementUnlock}
-              className="rounded p-1 text-[#A6B0B5] hover:text-white"
-              aria-label="Close milestone notice"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        {/* Main View */}
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {children}
+        </main>
+      </div>
     </div>
   );
 };

@@ -2,35 +2,35 @@
 
 @layer base {
   :root {
-    --arch-obsidian: #111416;
-    --arch-graphite: #202629;
-    --arch-slate: #414B50;
-    --arch-ivory: #F5F2EA;
-    --arch-white: #FFFFFF;
-    --arch-gold: #C6A66B;
-    --arch-bronze: #927A55;
-    --arch-cyan: #56C8D8;
-    --arch-emerald: #39A879;
-    --arch-red: #D86D6D;
-    --arch-stone-border: #E2DDD2;
+    --ql-forest: #193B32;
+    --ql-forest-deep: #112A23;
+    --ql-olive: #30483B;
+    --ql-ivory: #F7F5EF;
+    --ql-gold: #C5A46D;
+    --ql-sage: #DCE7DC;
+    --ql-white: #FFFFFF;
+    --ql-grey: #777B75;
+    --ql-red: #C87972;
+    --ql-border: #E5E0D5;
+    --ql-charcoal: #1A221F;
   }
 
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #F5F2EA;
-    color: #111416;
-    line-height: 1.5;
+    background-color: #F7F5EF;
+    color: #193B32;
+    line-height: 1.55;
     margin: 0;
   }
 
-  h1, h2, h3, h4, .font-heading {
-    font-family: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.02em;
+  h1, h2, h3, .font-editorial, .font-serif-luxury {
+    font-family: 'Playfair Display', Georgia, serif;
+    letter-spacing: -0.015em;
   }
 
-  .font-editorial {
-    font-family: 'Cormorant Garamond', Georgia, serif;
-    letter-spacing: -0.015em;
+  .font-heading, h4, h5 {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    letter-spacing: -0.01em;
   }
 }
 
@@ -38,46 +38,65 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Light Architectural Mode Surfaces */
-.arch-surface {
+/* Quiet Luxury Surfaces */
+.ql-surface {
   background: #FFFFFF;
-  border: 1px solid #E2DDD2;
+  border: 1px solid #E5E0D5;
   border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(17, 20, 22, 0.04), 0 8px 24px -12px rgba(17, 20, 22, 0.08);
+  box-shadow: 0 2px 6px rgba(25, 59, 50, 0.03), 0 12px 28px -16px rgba(25, 59, 50, 0.08);
 }
 
-.arch-surface-ivory {
-  background: #FAF8F3;
-  border: 1px solid #E2DDD2;
+.ql-surface-ivory {
+  background: #FBF9F4;
+  border: 1px solid #E5E0D5;
   border-radius: 14px;
 }
 
-/* Dark Digital Twin Mode Surfaces */
-.twin-shell {
-  background-color: #111416;
-  color: #F5F2EA;
-}
-
-.twin-panel {
-  background: rgba(32, 38, 41, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  backdrop-filter: blur(14px);
+.ql-surface-sage {
+  background: #EEF4EE;
+  border: 1px solid #D3E0D4;
   border-radius: 14px;
-  box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.55);
 }
 
-.twin-hud {
-  background: rgba(17, 20, 22, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(16px);
+/* Darker Forest-Green & Warm Charcoal Admin / Focus Surfaces */
+.ql-admin-shell {
+  background-color: #13211D;
+  color: #F7F5EF;
+}
+
+.ql-admin-panel {
+  background: rgba(25, 45, 39, 0.88);
+  border: 1px solid rgba(220, 231, 220, 0.12);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.45);
+}
+
+.ql-admin-card {
+  background: #1B2C26;
+  border: 1px solid rgba(197, 164, 109, 0.18);
   border-radius: 12px;
+}
+
+.ql-skeleton {
+  background: linear-gradient(90deg, #EFECE4 25%, #F7F5EF 50%, #EFECE4 75%);
+  background-size: 200% 100%;
+  animation: qlShimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes qlShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 /* Refined Motion Keyframes */
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -88,7 +107,7 @@
 @keyframes scaleIn {
   from {
     opacity: 0;
-    transform: scale(0.97) translateY(4px);
+    transform: scale(0.98) translateY(4px);
   }
   to {
     opacity: 1;
@@ -96,62 +115,62 @@
   }
 }
 
-@keyframes pulseRing {
+@keyframes pulseBeacon {
   0% {
-    transform: scale(0.95);
-    opacity: 0.75;
+    transform: scale(1);
+    opacity: 0.7;
   }
-  75% {
-    transform: scale(2.0);
+  70% {
+    transform: scale(1.85);
     opacity: 0;
   }
   100% {
-    transform: scale(2.0);
+    transform: scale(1.85);
     opacity: 0;
   }
 }
 
 .animate-page-enter {
-  animation: fadeInUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeInUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-card-enter {
-  animation: fadeInUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(var(--stagger, 0) * 45ms);
+  animation: fadeInUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--stagger, 0) * 40ms);
 }
 
 .animate-modal-in {
-  animation: scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: scaleIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-pulse-ring {
-  animation: pulseRing 2.2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  animation: pulseBeacon 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
 .interactive-lift {
-  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.18s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease;
 }
 
 .interactive-lift:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 26px -10px rgba(17, 20, 22, 0.14);
+  box-shadow: 0 12px 24px -12px rgba(25, 59, 50, 0.14);
 }
 
 .tactile-btn {
-  transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    opacity 0.15s ease;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    opacity 0.16s ease;
 }
 
 .tactile-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
-/* Custom architectural scrollbar */
+/* Subtle scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -160,11 +179,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(65, 75, 80, 0.28);
+  background: rgba(48, 72, 59, 0.22);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(65, 75, 80, 0.48);
+  background: rgba(48, 72, 59, 0.4);
 }
 
 @media print {
@@ -172,22 +191,8 @@
     background: #ffffff !important;
     color: #000000 !important;
   }
-
   .no-print {
     display: none !important;
-  }
-
-  .print-full {
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    border-color: #d1d5db !important;
-  }
-
-  .print-break-inside-avoid {
-    break-inside: avoid;
   }
 }
 
@@ -195,7 +200,8 @@
   .animate-page-enter,
   .animate-card-enter,
   .animate-modal-in,
-  .animate-pulse-ring {
+  .animate-pulse-ring,
+  .ql-skeleton {
     animation: none !important;
   }
   .interactive-lift,

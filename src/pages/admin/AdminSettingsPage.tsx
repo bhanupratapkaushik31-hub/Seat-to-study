@@ -24,16 +24,18 @@ export const AdminSettingsPage: React.FC = () => {
   return (
     <div className="animate-page-enter mx-auto max-w-3xl space-y-6">
       <div className="border-b border-white/10 pb-4">
-        <span className="font-heading text-[10px] font-bold tracking-widest text-[#C6A66B] uppercase">
+        <span className="text-[10px] font-semibold tracking-widest text-[#C5A46D] uppercase">
           System Configuration
         </span>
-        <h1 className="font-editorial text-3xl font-semibold text-white">Admin Settings</h1>
+        <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F7F5EF]">
+          Admin Settings
+        </h1>
       </div>
 
-      <form onSubmit={handleSave} className="twin-panel space-y-4 p-6">
+      <form onSubmit={handleSave} className="ql-admin-panel space-y-4 p-6">
         <div className="flex items-center gap-2.5">
-          <Sliders className="h-4 w-4 text-[#56C8D8]" />
-          <h2 className="font-heading text-sm font-bold text-white">
+          <Sliders className="h-4 w-4 text-[#C5A46D]" />
+          <h2 className="font-editorial text-xl font-semibold text-[#F7F5EF]">
             Availability Freshness &amp; Staff Identity
           </h2>
         </div>
@@ -77,7 +79,7 @@ export const AdminSettingsPage: React.FC = () => {
         <div className="flex justify-end border-t border-white/10 pt-4">
           <button
             type="submit"
-            className="tactile-btn inline-flex items-center gap-1.5 rounded-lg bg-[#56C8D8] px-4 py-2 font-heading text-xs font-bold text-[#111416]"
+            className="tactile-btn inline-flex items-center gap-1.5 rounded-xl bg-[#C5A46D] px-4 py-2 text-xs font-semibold text-[#193B32]"
           >
             <Save className="h-3.5 w-3.5" />
             <span>Save Settings</span>
@@ -85,15 +87,15 @@ export const AdminSettingsPage: React.FC = () => {
         </div>
       </form>
 
-      <section className="twin-panel space-y-4 p-6">
+      <section className="ql-admin-panel space-y-4 p-6">
         <div className="flex items-center gap-2.5">
-          <Wrench className="h-4 w-4 text-[#C6A66B]" />
-          <h2 className="font-heading text-sm font-bold text-white">
+          <Wrench className="h-4 w-4 text-[#C5A46D]" />
+          <h2 className="font-editorial text-xl font-semibold text-[#F7F5EF]">
             Prototype Evaluation Tools
           </h2>
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-[#111416] p-4">
+        <div className="rounded-xl border border-white/10 bg-[#101D19] p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex-1">
               <label

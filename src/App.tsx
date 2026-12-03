@@ -5,6 +5,8 @@ import { StudySpaceProvider } from './context/StudySpaceContext';
 import { SeatFinderProvider } from './context/SeatFinderContext';
 import { ToastContainer } from './components/ToastContainer';
 import { StudentHomePage } from './pages/student/StudentHomePage';
+import { ExploreLibraryPage } from './pages/student/ExploreLibraryPage';
+import { FocusModePage } from './pages/student/FocusModePage';
 import { StudyStatsPage } from './pages/student/StudyStatsPage';
 import { AchievementsPage } from './pages/student/AchievementsPage';
 import { StudentProfilePage } from './pages/student/StudentProfilePage';
@@ -43,13 +45,15 @@ export const App: React.FC = () => {
         <SeatFinderProvider>
           <BrowserRouter>
             <Routes>
-              {/* Primary Cozy Campus Student Dashboard */}
+              {/* Primary Quiet Luxury Student Portal */}
               <Route path="/" element={<StudentHomePage />} />
               <Route path="/student" element={<StudentHomePage />} />
+              <Route path="/student/explore" element={<ExploreLibraryPage />} />
               <Route path="/student/seat-finder" element={<SeatFinderPage />} />
               <Route path="/student/my-bookings" element={<MyBookingsPage />} />
               <Route path="/student/stats" element={<StudyStatsPage />} />
               <Route path="/student/achievements" element={<AchievementsPage />} />
+              <Route path="/student/focus" element={<FocusModePage />} />
               <Route path="/student/profile" element={<StudentProfilePage />} />
               <Route path="/student/feedback" element={<StudentFeedbackDarkPage />} />
               <Route

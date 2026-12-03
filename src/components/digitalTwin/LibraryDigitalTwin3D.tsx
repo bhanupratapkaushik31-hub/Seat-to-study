@@ -26,16 +26,18 @@ interface LibraryDigitalTwin3DProps {
   onSelectSeat: (seat: Seat) => void;
   heightClass?: string;
   compactMode?: boolean;
+  surfaceVariant?: 'light' | 'dark';
+  matchingSeatIds?: Set<string>;
 }
 
 const SEAT_STATUS_COLORS: Record<Seat['status'], { hex: string; num: number; label: string }> = {
   available: { hex: '#39A879', num: 0x39a879, label: 'Available' },
-  occupied: { hex: '#D86D6D', num: 0xd86d6d, label: 'Occupied' },
-  reserved: { hex: '#C6A66B', num: 0xc6a66b, label: 'Reserved' },
-  unavailable: { hex: '#6E777C', num: 0x6e777c, label: 'Unavailable' },
+  occupied: { hex: '#C87972', num: 0xc87972, label: 'Occupied' },
+  reserved: { hex: '#C5A46D', num: 0xc5a46d, label: 'Reserved' },
+  unavailable: { hex: '#777B75', num: 0x777b75, label: 'Unavailable' },
 };
 
-const SELECTED_COLOR = 0x56c8d8;
+const SELECTED_COLOR = 0xf7f5ef;
 
 function detectWebGL(): boolean {
   try {
@@ -61,9 +63,12 @@ export const LibraryDigitalTwin3D: React.FC<LibraryDigitalTwin3DProps> = ({
   onSelectSeat,
   heightClass = 'h-[470px] sm:h-[540px]',
   compactMode = false,
+  surfaceVariant = 'light',
+  matchingSeatIds,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [webglSupported] = useState<boolean>(() => detectWebGL());
+  const [viewMode, setViewMode] = useState<'3d' | 'plan'>('3d');
   const [cameraPreset, setCameraPreset] = useState<'perspective' | 'top' | 'gallery'>('perspective');
   const [showLabels, setShowLabels] = useState(true);
   const [hoveredSeat, setHoveredSeat] = useState<{
@@ -138,7 +143,7 @@ export const LibraryDigitalTwin3D: React.FC<LibraryDigitalTwin3DProps> = ({
 
   // Build & manage Three.js Architectural Scene
   useEffect(() => {
-    if (!webglSupported) return;
+    if (!webglSupported || viewMode !== '3d') return;
     const container = containerRef.current;
     if (!container) return;
 
@@ -146,8 +151,8 @@ export const LibraryDigitalTwin3D: React.FC<LibraryDigitalTwin3DProps> = ({
     const height = container.clientHeight || 500;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x111416);
-    scene.fog = new THREE.FogExp2(0x111416, 0.018);
+    scene.background = new THREE.Color(0x172b25);
+    scene.fog = new THREE.FogExp2(0x172b25, 0.015);
 
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
     camera.position.set(0.5, 10.5, 13.5);
@@ -200,48 +205,48 @@ export const LibraryDigitalTwin3D: React.FC<LibraryDigitalTwin3DProps> = ({
     fillLight.position.set(10, 8, 8);
     scene.add(fillLight);
 
-    // ── Architectural Materials ──
+    // ── Quiet Luxury Architectural Materials ──
     const stoneFloorMat = new THREE.MeshStandardMaterial({
-      color: 0x262b2e,
+      color: 0x35423b,
       roughness: 0.78,
-      metalness: 0.08,
+      metalness: 0.05,
     });
     const walkwayMat = new THREE.MeshStandardMaterial({
-      color: 0x8b6c4c,
-      roughness: 0.58,
+      color: 0xa48259,
+      roughness: 0.56,
       metalness: 0.05,
     });
     const oakTableMat = new THREE.MeshStandardMaterial({
-      color: 0xb78f63,
-      roughness: 0.48,
+      color: 0xc9a374,
+      roughness: 0.45,
       metalness: 0.05,
     });
     const darkMetalMat = new THREE.MeshStandardMaterial({
-      color: 0x1a1e21,
-      roughness: 0.4,
-      metalness: 0.75,
+      color: 0x193b32,
+      roughness: 0.42,
+      metalness: 0.55,
     });
     const bronzeMat = new THREE.MeshStandardMaterial({
-      color: 0x927a55,
-      roughness: 0.35,
-      metalness: 0.75,
+      color: 0xc5a46d,
+      roughness: 0.34,
+      metalness: 0.72,
     });
     const concreteMat = new THREE.MeshStandardMaterial({
-      color: 0x2c3236,
-      roughness: 0.85,
+      color: 0x263a33,
+      roughness: 0.84,
       metalness: 0.05,
     });
     const walnutShelfMat = new THREE.MeshStandardMaterial({
-      color: 0x5c422c,
-      roughness: 0.55,
+      color: 0x6b4d33,
+      roughness: 0.52,
       metalness: 0.06,
     });
     const glassMat = new THREE.MeshStandardMaterial({
-      color: 0x9fd0dd,
+      color: 0xdce7dc,
       transparent: true,
       opacity: 0.24,
       roughness: 0.1,
-      metalness: 0.2,
+      metalness: 0.18,
     });
 
     // ── Floor Slab & Architectural Grid ──
@@ -637,7 +642,7 @@ export const LibraryDigitalTwin3D: React.FC<LibraryDigitalTwin3DProps> = ({
       controls.dispose();
       renderer.dispose();
     };
-  }, [webglSupported, selectedFloorId, activeZone?.id]);
+  }, [webglSupported, viewMode, selectedFloorId, activeZone?.id]);
 
   // Sync live seat status/selection changes without rebuilding the 3D scene
   useEffect(() => {
@@ -668,33 +673,76 @@ export const LibraryDigitalTwin3D: React.FC<LibraryDigitalTwin3DProps> = ({
     }
   };
 
+  const isDark = surfaceVariant === 'dark';
+
   return (
     <div className="flex flex-col select-none">
-      {/* Top Floating Architectural Floor & Zone Control Strip */}
+      {/* Top Floating Architectural Floor, Zone & View Switcher */}
       {!compactMode && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
-          {/* Floor Selector */}
-          <div className="inline-flex rounded-xl border border-white/10 bg-[#202629] p-1">
-            {floors
-              .filter((f) => f.isActive)
-              .sort((a, b) => a.order - b.order)
-              .map((fl) => {
-                const active = fl.id === selectedFloorId;
-                return (
-                  <button
-                    key={fl.id}
-                    type="button"
-                    onClick={() => onSelectFloor(fl.id)}
-                    className={`tactile-btn rounded-lg px-3.5 py-1.5 font-heading text-xs font-semibold transition-all ${
-                      active
-                        ? 'bg-[#C6A66B] text-[#111416] shadow-xs'
-                        : 'text-[#B5BDC1] hover:text-white'
-                    }`}
-                  >
-                    {fl.name}
-                  </button>
-                );
-              })}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Floor Selector */}
+            <div
+              className={`inline-flex rounded-full border p-1 ${
+                isDark
+                  ? 'border-white/15 bg-[#1B2C26]'
+                  : 'border-[#E5E0D5] bg-white'
+              }`}
+            >
+              {floors
+                .filter((f) => f.isActive)
+                .sort((a, b) => a.order - b.order)
+                .map((fl) => {
+                  const active = fl.id === selectedFloorId;
+                  return (
+                    <button
+                      key={fl.id}
+                      type="button"
+                      onClick={() => onSelectFloor(fl.id)}
+                      className={`tactile-btn rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                        active
+                          ? 'bg-[#C5A46D] text-[#193B32] shadow-xs'
+                          : isDark
+                            ? 'text-[#DCE7DC]/80 hover:text-white'
+                            : 'text-[#777B75] hover:text-[#193B32]'
+                      }`}
+                    >
+                      {fl.name}
+                    </button>
+                  );
+                })}
+            </div>
+
+            {/* 3D View / Floor Plan Toggle */}
+            <div
+              className={`inline-flex rounded-full border p-1 ${
+                isDark
+                  ? 'border-white/15 bg-[#1B2C26]'
+                  : 'border-[#E5E0D5] bg-white'
+              }`}
+            >
+              {(
+                [
+                  { key: '3d', label: '3D View' },
+                  { key: 'plan', label: 'Floor Plan' },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  onClick={() => setViewMode(m.key)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${
+                    viewMode === m.key
+                      ? 'bg-[#193B32] text-[#F7F5EF] ring-1 ring-[#C5A46D]/40'
+                      : isDark
+                        ? 'text-[#DCE7DC]/75 hover:text-white'
+                        : 'text-[#777B75] hover:text-[#193B32]'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Zone Selector */}
@@ -706,10 +754,12 @@ export const LibraryDigitalTwin3D: React.FC<LibraryDigitalTwin3DProps> = ({
                   key={zone.id}
                   type="button"
                   onClick={() => onSelectZone(zone.id)}
-                  className={`tactile-btn rounded-lg border px-3 py-1.5 font-heading text-xs font-semibold transition-all ${
+                  className={`tactile-btn rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${
                     active
-                      ? 'border-[#56C8D8] bg-[#56C8D8]/15 text-[#56C8D8]'
-                      : 'border-white/10 bg-[#202629] text-[#B5BDC1] hover:border-white/25 hover:text-white'
+                      ? 'border-[#193B32] bg-[#193B32] text-[#F7F5EF]'
+                      : isDark
+                        ? 'border-white/12 bg-[#1B2C26] text-[#DCE7DC]/80 hover:border-[#C5A46D]'
+                        : 'border-[#E5E0D5] bg-white text-[#30483B] hover:border-[#C5A46D]'
                   }`}
                 >
                   {zone.name}
@@ -720,66 +770,113 @@ export const LibraryDigitalTwin3D: React.FC<LibraryDigitalTwin3DProps> = ({
         </div>
       )}
 
-      {/* 3D Digital Twin Viewport */}
+      {/* Interactive 3D Viewport OR Quiet Luxury 2D Architectural Floor Plan */}
       <div
-        className={`relative w-full overflow-hidden rounded-2xl border border-white/12 bg-[#111416] shadow-2xl ${heightClass}`}
+        className={`relative w-full overflow-hidden rounded-2xl border shadow-lg ${heightClass} ${
+          isDark ? 'border-white/15 bg-[#172B25]' : 'border-[#E5E0D5] bg-[#172B25]'
+        }`}
       >
-        {webglSupported ? (
+        {viewMode === '3d' && webglSupported ? (
           <div ref={containerRef} className="h-full w-full" />
         ) : (
-          /* Graceful CAD 2D Architectural Fallback if WebGL unavailable */
-          <div className="flex h-full flex-col justify-between bg-[#181D20] p-5">
-            <div className="flex items-center justify-between text-xs text-[#B5BDC1]">
-              <span className="font-heading font-semibold text-[#C6A66B]">
-                Architectural 2D Floor Plan (WebGL Fallback)
+          /* Quiet Luxury Interactive 2D Architectural Floor Plan */
+          <div className="flex h-full flex-col justify-between overflow-y-auto bg-[#FBF9F4] p-5 text-[#193B32]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E0D5] pb-3">
+              <div>
+                <p className="text-[10px] font-semibold tracking-widest text-[#C5A46D] uppercase">
+                  Architectural 2D Floor Plan
+                </p>
+                <h3 className="font-editorial text-xl font-semibold text-[#193B32]">
+                  {floors.find((f) => f.id === selectedFloorId)?.name} · {activeZone?.name}
+                </h3>
+              </div>
+              <span className="rounded-full border border-[#DCE7DC] bg-[#EEF4EE] px-3 py-1 text-[11px] font-semibold text-[#193B32]">
+                Window Wall (North Daylight)
               </span>
-              <span>{activeZone?.name}</span>
             </div>
-            <div className="my-auto grid grid-cols-4 gap-2 sm:grid-cols-8">
-              {zoneSeats.map((s) => {
-                const isSel = selectedSeatId === s.id;
+
+            <div className="my-auto grid grid-cols-1 gap-4 py-4 md:grid-cols-2">
+              {[0, 1, 2].map((rowIndex) => {
+                const rowSeats = zoneSeats.slice(rowIndex * 8, rowIndex * 8 + 8);
+                if (rowSeats.length === 0) return null;
                 return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => onSelectSeat(s)}
-                    className={`rounded-lg border py-2.5 font-heading text-xs font-bold text-white ${
-                      isSel ? 'ring-2 ring-[#56C8D8]' : ''
-                    }`}
-                    style={{
-                      backgroundColor: SEAT_STATUS_COLORS[s.status].hex,
-                      borderColor: isSel ? '#56C8D8' : 'rgba(255,255,255,0.2)',
-                    }}
-                  >
-                    {s.seatNumber}
-                  </button>
+                  <React.Fragment key={rowIndex}>
+                    {[0, 4].map((offset) => {
+                      const baySeats = rowSeats.slice(offset, offset + 4);
+                      if (baySeats.length === 0) return null;
+                      return (
+                        <div
+                          key={`${rowIndex}-${offset}`}
+                          className="rounded-2xl border border-[#E5E0D5] bg-white p-3.5 shadow-xs"
+                        >
+                          <div className="mb-2.5 flex items-center justify-between text-[10px] font-semibold tracking-wider text-[#777B75] uppercase">
+                            <span>
+                              Oak Bay {rowIndex + 1}
+                              {offset === 0 ? 'W (Window)' : 'E (Gallery)'}
+                            </span>
+                            <span>{activeZone?.allowsGroups ? 'Group Table' : 'Study Desk'}</span>
+                          </div>
+                          <div className="grid grid-cols-4 gap-2">
+                            {baySeats.map((s) => {
+                              const isSel = selectedSeatId === s.id;
+                              const isDimmed = matchingSeatIds ? !matchingSeatIds.has(s.id) : false;
+                              const c = SEAT_STATUS_COLORS[s.status];
+                              return (
+                                <button
+                                  key={s.id}
+                                  type="button"
+                                  onClick={() => onSelectSeat(s)}
+                                  className={`tactile-btn flex flex-col items-center justify-center rounded-xl border py-2.5 text-xs font-semibold transition-all ${
+                                    isSel
+                                      ? 'border-[#193B32] bg-[#193B32] text-[#F7F5EF] ring-2 ring-[#C5A46D]'
+                                      : 'border-[#E5E0D5] bg-[#F7F5EF] text-[#193B32] hover:border-[#C5A46D]'
+                                  } ${isDimmed ? 'opacity-35' : ''}`}
+                                >
+                                  <span
+                                    className="mb-1 h-2.5 w-2.5 rounded-full"
+                                    style={{ backgroundColor: c.hex }}
+                                  />
+                                  <span className="tabular-nums">{s.seatNumber}</span>
+                                  <span className="text-[9px] opacity-70">
+                                    {s.facilities.power ? 'Power' : s.facilities.window ? 'Window' : 'Desk'}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </React.Fragment>
                 );
               })}
             </div>
           </div>
         )}
 
-        {/* Top-Left HUD: Live Twin Telemetry */}
-        <div className="twin-hud pointer-events-none absolute top-3.5 left-3.5 z-20 px-3.5 py-2">
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#39A879] shadow-[0_0_8px_#39A879]" />
-            <span className="font-heading text-[11px] font-bold tracking-wider text-[#F5F2EA] uppercase">
-              Digital Twin · {floors.find((f) => f.id === selectedFloorId)?.name}
-            </span>
+        {/* Top-Left HUD: Live Telemetry */}
+        {viewMode === '3d' && webglSupported && (
+          <div className="pointer-events-none absolute top-3.5 left-3.5 z-20 rounded-xl border border-[#C5A46D]/35 bg-[#193B32]/88 px-3.5 py-2 text-[#F7F5EF] backdrop-blur-md">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#39A879]" />
+              <span className="text-[11px] font-semibold tracking-wider uppercase">
+                {floors.find((f) => f.id === selectedFloorId)?.name}
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11px] text-[#DCE7DC]/80">
+              {activeZone?.name} · {zoneSeats.filter((s) => s.status === 'available').length}/
+              {zoneSeats.length} desks open
+            </p>
           </div>
-          <p className="mt-0.5 text-[11px] text-[#9EA7AC]">
-            {activeZone?.name} · {zoneSeats.filter((s) => s.status === 'available').length}/
-            {zoneSeats.length} desks open
-          </p>
-        </div>
+        )}
 
         {/* Top-Right HUD: Camera View Presets */}
-        {!compactMode && webglSupported && (
-          <div className="twin-hud absolute top-3.5 right-3.5 z-20 flex items-center gap-1 p-1">
+        {!compactMode && viewMode === '3d' && webglSupported && (
+          <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-1 rounded-xl border border-white/15 bg-[#193B32]/88 p-1 backdrop-blur-md">
             {(
               [
                 { key: 'perspective', label: 'Perspective', Icon: Camera },
-                { key: 'top', label: 'Plan', Icon: Compass },
+                { key: 'top', label: 'Top View', Icon: Compass },
                 { key: 'gallery', label: 'Gallery', Icon: Layers },
               ] as const
             ).map(({ key, label, Icon }) => (
@@ -787,10 +884,10 @@ export const LibraryDigitalTwin3D: React.FC<LibraryDigitalTwin3DProps> = ({
                 key={key}
                 type="button"
                 onClick={() => setCameraPreset(key)}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-heading text-[11px] font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                   cameraPreset === key
-                    ? 'bg-[#56C8D8]/20 text-[#56C8D8]'
-                    : 'text-[#B5BDC1] hover:text-white'
+                    ? 'bg-[#C5A46D] text-[#193B32]'
+                    : 'text-[#DCE7DC] hover:text-white'
                 }`}
               >
                 <Icon className="h-3 w-3" />
@@ -801,13 +898,13 @@ export const LibraryDigitalTwin3D: React.FC<LibraryDigitalTwin3DProps> = ({
         )}
 
         {/* Bottom-Left HUD: Zoom & Reset */}
-        {!compactMode && webglSupported && (
-          <div className="twin-hud absolute bottom-3.5 left-3.5 z-20 flex items-center gap-1 p-1">
+        {!compactMode && viewMode === '3d' && webglSupported && (
+          <div className="absolute bottom-3.5 left-3.5 z-20 flex items-center gap-1 rounded-xl border border-white/15 bg-[#193B32]/88 p-1 backdrop-blur-md">
             <button
               type="button"
               onClick={() => handleZoomStep(0.84)}
               aria-label="Zoom In"
-              className="rounded-lg p-1.5 text-[#D8DEE2] hover:bg-white/10"
+              className="rounded-lg p-1.5 text-[#F7F5EF] hover:bg-white/10"
             >
               <ZoomIn className="h-3.5 w-3.5" />
             </button>
@@ -815,7 +912,7 @@ export const LibraryDigitalTwin3D: React.FC<LibraryDigitalTwin3DProps> = ({
               type="button"
               onClick={() => handleZoomStep(1.18)}
               aria-label="Zoom Out"
-              className="rounded-lg p-1.5 text-[#D8DEE2] hover:bg-white/10"
+              className="rounded-lg p-1.5 text-[#F7F5EF] hover:bg-white/10"
             >
               <ZoomOut className="h-3.5 w-3.5" />
             </button>
@@ -823,90 +920,101 @@ export const LibraryDigitalTwin3D: React.FC<LibraryDigitalTwin3DProps> = ({
               type="button"
               onClick={() => setCameraPreset('perspective')}
               aria-label="Reset Camera"
-              className="rounded-lg p-1.5 text-[#D8DEE2] hover:bg-white/10"
+              className="rounded-lg p-1.5 text-[#F7F5EF] hover:bg-white/10"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
           </div>
         )}
 
-        {/* Bottom-Right Interactive Seat Quick Strip (Keyboard / Direct Click Accessibility) */}
+        {/* Bottom-Right Seat Index Toggle */}
         {!compactMode && (
-          <div className="twin-hud absolute right-3.5 bottom-3.5 z-20 flex items-center gap-2 px-3 py-1.5">
+          <div className="absolute right-3.5 bottom-3.5 z-20 flex items-center gap-2 rounded-xl border border-white/15 bg-[#193B32]/88 px-3 py-1.5 text-[#F7F5EF] backdrop-blur-md">
             <button
               type="button"
               onClick={() => setShowLabels((v) => !v)}
-              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#D8DEE2] hover:text-white"
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold hover:text-[#C5A46D]"
             >
-              {showLabels ? <Eye className="h-3.5 w-3.5 text-[#56C8D8]" /> : <EyeOff className="h-3.5 w-3.5" />}
-              <span>{showLabels ? 'Seat Matrix' : 'Hide Matrix'}</span>
+              {showLabels ? <Eye className="h-3.5 w-3.5 text-[#C5A46D]" /> : <EyeOff className="h-3.5 w-3.5" />}
+              <span>{showLabels ? 'Hide Index' : 'Seat Index'}</span>
             </button>
-            <span className="text-white/20">|</span>
-            <span className="inline-flex items-center gap-1 text-[10px] text-[#9EA7AC]">
-              <Maximize2 className="h-3 w-3" />
-              Drag to orbit · Scroll to zoom
-            </span>
+            {viewMode === '3d' && (
+              <>
+                <span className="text-white/25">|</span>
+                <span className="inline-flex items-center gap-1 text-[10px] text-[#DCE7DC]/80">
+                  <Maximize2 className="h-3 w-3" />
+                  Drag to orbit
+                </span>
+              </>
+            )}
           </div>
         )}
 
-        {/* Hover Floating Tooltip */}
-        {hoveredSeat && (
+        {/* Hover Tooltip */}
+        {hoveredSeat && viewMode === '3d' && (
           <div
-            className="twin-hud pointer-events-none absolute z-30 px-3 py-1.5 text-xs shadow-xl"
+            className="pointer-events-none absolute z-30 rounded-xl border border-[#C5A46D]/45 bg-[#193B32]/95 px-3 py-2 text-xs text-[#F7F5EF] shadow-xl backdrop-blur-md"
             style={{
               left: Math.min(hoveredSeat.x + 14, 520),
-              top: Math.max(hoveredSeat.y - 44, 12),
+              top: Math.max(hoveredSeat.y - 48, 12),
             }}
           >
             <div className="flex items-center gap-2">
               <span
-                className="h-2 w-2 rounded-full"
+                className="h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: SEAT_STATUS_COLORS[hoveredSeat.seat.status].hex }}
               />
-              <span className="font-heading font-bold text-white">
-                Seat {hoveredSeat.seat.seatNumber}
-              </span>
-              <span className="text-[11px] capitalize text-[#B5BDC1]">
+              <span className="font-semibold">Seat {hoveredSeat.seat.seatNumber}</span>
+              <span className="text-[11px] capitalize text-[#C5A46D]">
                 {hoveredSeat.seat.status}
               </span>
             </div>
-            <p className="text-[10px] text-[#9EA7AC]">
-              {hoveredSeat.seat.facilities.power ? 'Power Outlet' : 'Standard Desk'}
+            <p className="mt-0.5 text-[10px] text-[#DCE7DC]/80">
+              {activeZone?.name} · {hoveredSeat.seat.facilities.power ? 'Power Outlet' : 'Standard'}
               {hoveredSeat.seat.facilities.window ? ' · Window' : ''}
             </p>
           </div>
         )}
       </div>
 
-      {/* Synchronized Architectural Seat Matrix & Legend Strip */}
+      {/* Synchronized Seat Index Strip & Legend */}
       {!compactMode && (
         <div className="mt-3 space-y-2.5">
-          {showLabels && (
-            <div className="rounded-xl border border-white/10 bg-[#202629] p-3">
-              <div className="mb-2 flex items-center justify-between text-[11px] text-[#9EA7AC]">
-                <span className="font-heading font-semibold tracking-wider uppercase">
-                  Direct Seat Index — {activeZone?.name}
+          {showLabels && viewMode === '3d' && (
+            <div
+              className={`rounded-2xl border p-3.5 ${
+                isDark
+                  ? 'border-white/12 bg-[#1B2C26] text-[#F7F5EF]'
+                  : 'border-[#E5E0D5] bg-white text-[#193B32]'
+              }`}
+            >
+              <div className="mb-2 flex items-center justify-between text-[11px]">
+                <span className="font-semibold tracking-wider uppercase opacity-75">
+                  Direct Seat Selector — {activeZone?.name}
                 </span>
-                <span>Click any identifier to focus</span>
+                <span className="opacity-65">Click any seat to inspect</span>
               </div>
               <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8 md:grid-cols-12">
                 {zoneSeats.map((s) => {
                   const isSel = selectedSeatId === s.id;
+                  const isDimmed = matchingSeatIds ? !matchingSeatIds.has(s.id) : false;
                   const c = SEAT_STATUS_COLORS[s.status];
                   return (
                     <button
                       key={s.id}
                       type="button"
                       onClick={() => onSelectSeat(s)}
-                      className={`tactile-btn flex items-center justify-center gap-1.5 rounded-lg border py-1.5 font-heading text-[11px] font-bold transition-all ${
+                      className={`tactile-btn flex items-center justify-center gap-1.5 rounded-xl border py-1.5 text-[11px] font-semibold transition-all ${
                         isSel
-                          ? 'border-[#56C8D8] bg-[#56C8D8]/20 text-[#56C8D8]'
-                          : 'border-white/10 bg-[#111416] text-[#E6E8E9] hover:border-white/25'
-                      }`}
+                          ? 'border-[#193B32] bg-[#193B32] text-[#F7F5EF] ring-2 ring-[#C5A46D]'
+                          : isDark
+                            ? 'border-white/10 bg-[#13211D] text-[#F7F5EF] hover:border-[#C5A46D]'
+                            : 'border-[#E5E0D5] bg-[#F7F5EF] text-[#193B32] hover:border-[#C5A46D]'
+                      } ${isDimmed ? 'opacity-35' : ''}`}
                     >
                       <span
                         className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: isSel ? '#56C8D8' : c.hex }}
+                        style={{ backgroundColor: c.hex }}
                       />
                       <span>{s.seatNumber}</span>
                     </button>
@@ -916,27 +1024,32 @@ export const LibraryDigitalTwin3D: React.FC<LibraryDigitalTwin3DProps> = ({
             </div>
           )}
 
-          {/* Architectural Status Legend */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#202629] px-4 py-2.5 text-xs">
+          {/* Status Legend */}
+          <div
+            className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-2.5 text-xs ${
+              isDark
+                ? 'border-white/12 bg-[#1B2C26] text-[#F7F5EF]'
+                : 'border-[#E5E0D5] bg-white text-[#193B32]'
+            }`}
+          >
             <div className="flex flex-wrap items-center gap-5">
-              {(Object.entries(SEAT_STATUS_COLORS) as [Seat['status'], (typeof SEAT_STATUS_COLORS)['available']][]).map(
-                ([key, meta]) => (
-                  <div key={key} className="flex items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: meta.hex }}
-                    />
-                    <span className="font-heading font-semibold text-[#F5F2EA]">{meta.label}</span>
-                  </div>
-                )
-              )}
-              <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#56C8D8]" />
-                <span className="font-heading font-semibold text-[#56C8D8]">Selected</span>
-              </div>
+              {(
+                Object.entries(SEAT_STATUS_COLORS) as [
+                  Seat['status'],
+                  (typeof SEAT_STATUS_COLORS)['available'],
+                ][]
+              ).map(([key, meta]) => (
+                <div key={key} className="flex items-center gap-2">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: meta.hex }}
+                  />
+                  <span className="font-medium">{meta.label}</span>
+                </div>
+              ))}
             </div>
-            <span className="text-[11px] text-[#9EA7AC]">
-              Illustrative digital twin model · Availability is indicative
+            <span className="text-[11px] opacity-65">
+              Demonstration mode · Live admin status sync
             </span>
           </div>
         </div>

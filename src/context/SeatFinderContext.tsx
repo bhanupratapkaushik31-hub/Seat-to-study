@@ -70,6 +70,7 @@ interface SeatFinderContextValue {
   cancelBooking: (bookingId: string, reason: string) => void;
   checkIn: (bookingId: string) => void;
   endSession: (bookingId: string) => void;
+  recordFocusSession: (minutes: number) => void;
   markZoneExplored: (zoneId: string) => void;
   currentStudentBookings: Booking[];
 
@@ -652,6 +653,45 @@ export function SeatFinderProvider({ children }: { children: React.ReactNode }) 
     [setDb]
   );
 
+  const recordFocusSession = useCallback(
+    (minutes: number) => {
+      if (minutes <= 0) return;
+      let unlockedBadgeToNotify: AchievementBadge | null = null;
+      const earnedPts = Math.max(15, Math.round(minutes * 1.5));
+
+      setDb((prev) => {
+        let questBonus = 0;
+        const nextQuests = prev.gamification.dailyQuests.map((q) => {
+          if (q.id === 'quest-complete-session' && !q.completed) {
+            questBonus = q.rewardPoints;
+            return { ...q, progress: 1, completed: true };
+          }
+          return q;
+        });
+
+        const { nextGam, newlyUnlocked } = applyGamificationProgress(
+          { ...prev.gamification, dailyQuests: nextQuests },
+          earnedPts + questBonus,
+          1,
+          minutes
+        );
+        unlockedBadgeToNotify = newlyUnlocked;
+
+        return {
+          ...prev,
+          gamification: nextGam,
+        };
+      });
+
+      setTimeout(() => {
+        if (unlockedBadgeToNotify) {
+          setRecentAchievementUnlock(unlockedBadgeToNotify);
+        }
+      }, 150);
+    },
+    [setDb]
+  );
+
   // Admin actions
   const updateSeatStatus = useCallback(
     (seatId: string, status: SeatStatus, note?: string) => {
@@ -815,6 +855,7 @@ export function SeatFinderProvider({ children }: { children: React.ReactNode }) 
     cancelBooking,
     checkIn,
     endSession,
+    recordFocusSession,
     markZoneExplored,
     currentStudentBookings,
     getSeat,

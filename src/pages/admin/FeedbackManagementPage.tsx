@@ -30,8 +30,8 @@ export const FeedbackManagementPage: React.FC = () => {
   };
 
   const badgeClass = (status: FeedbackStatus) => {
-    if (status === 'Pending') return 'border-[#C6A66B]/40 bg-[#C6A66B]/15 text-[#C6A66B]';
-    if (status === 'Reviewed') return 'border-[#56C8D8]/40 bg-[#56C8D8]/15 text-[#56C8D8]';
+    if (status === 'Pending') return 'border-[#C5A46D]/45 bg-[#C5A46D]/15 text-[#C5A46D]';
+    if (status === 'Reviewed') return 'border-[#DCE7DC]/35 bg-[#DCE7DC]/12 text-[#DCE7DC]';
     return 'border-[#39A879]/40 bg-[#39A879]/15 text-[#39A879]';
   };
 
@@ -39,10 +39,12 @@ export const FeedbackManagementPage: React.FC = () => {
     <div className="animate-page-enter space-y-5">
       <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
         <div>
-          <span className="font-heading text-[10px] font-bold tracking-widest text-[#C6A66B] uppercase">
+          <span className="text-[10px] font-semibold tracking-widest text-[#C5A46D] uppercase">
             Student Reports
           </span>
-          <h1 className="font-editorial text-3xl font-semibold text-white">Feedback Management</h1>
+          <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#F7F5EF]">
+            Feedback Management
+          </h1>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -51,10 +53,10 @@ export const FeedbackManagementPage: React.FC = () => {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`rounded-lg px-3 py-1.5 font-heading text-xs font-semibold ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
                 statusFilter === st
-                  ? 'bg-[#C6A66B] text-[#111416]'
-                  : 'border border-white/10 bg-[#202629] text-[#A6B0B5] hover:text-white'
+                  ? 'bg-[#C5A46D] text-[#193B32]'
+                  : 'border border-white/10 bg-[#1B2C26] text-[#DCE7DC]/80 hover:text-white'
               }`}
             >
               {st === 'all' ? `All (${db.feedback.length})` : st}
@@ -63,11 +65,11 @@ export const FeedbackManagementPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="twin-panel overflow-hidden">
+      <div className="ql-admin-panel overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-white/10 bg-[#111416]/70 text-[11px] font-semibold tracking-wider text-[#8C969C] uppercase">
+              <tr className="border-b border-white/10 bg-[#101D19]/70 text-[11px] font-semibold tracking-wider text-[#DCE7DC]/65 uppercase">
                 <th className="px-4 py-3">ID</th>
                 <th className="px-4 py-3">Study Area</th>
                 <th className="px-4 py-3">Category</th>
@@ -88,7 +90,7 @@ export const FeedbackManagementPage: React.FC = () => {
               ) : (
                 filtered.map((item) => (
                   <tr key={item.id} className="hover:bg-white/[0.03]">
-                    <td className="px-4 py-3.5 font-heading font-bold text-[#56C8D8] tabular-nums">
+                    <td className="px-4 py-3.5 font-semibold text-[#C5A46D] tabular-nums">
                       {item.id}
                     </td>
                     <td className="px-4 py-3.5 font-semibold text-white">{item.areaName}</td>
@@ -112,7 +114,7 @@ export const FeedbackManagementPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openModal(item)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-[#111416] px-3 py-1.5 font-heading text-[11px] font-semibold text-[#56C8D8] hover:border-[#56C8D8]"
+                        className="inline-flex items-center gap-1 rounded-xl border border-white/12 bg-[#101D19] px-3 py-1.5 text-[11px] font-semibold text-[#C5A46D] hover:border-[#C5A46D]"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         <span>Review</span>
@@ -134,7 +136,7 @@ export const FeedbackManagementPage: React.FC = () => {
           onClick={() => setSelectedFeedback(null)}
         >
           <div
-            className="animate-modal-in w-full max-w-lg rounded-2xl border border-white/15 bg-[#202629] text-white shadow-2xl"
+            className="animate-modal-in w-full max-w-lg rounded-2xl border border-white/15 bg-[#192D27] text-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">

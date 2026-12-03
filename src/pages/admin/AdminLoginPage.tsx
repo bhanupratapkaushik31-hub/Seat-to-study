@@ -36,77 +36,81 @@ export const AdminLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#111416] text-[#F5F2EA]">
+    <div className="flex min-h-screen flex-col bg-[#13211D] text-[#F7F5EF]">
       <header className="border-b border-white/10 px-4 py-3.5 sm:px-6">
         <div className="mx-auto flex max-w-5xl items-center justify-between">
           <div className="flex items-center gap-3">
-            <ArchitecturalLogoMark size={36} darkSurface />
+            <ArchitecturalLogoMark size={38} darkSurface />
             <div>
-              <p className="font-heading text-sm font-bold text-white">A Seat to Study</p>
-              <p className="text-[11px] text-[#C6A66B]">Library Operations Centre</p>
+              <p className="font-editorial text-lg font-semibold leading-none text-[#F7F5EF]">
+                A Seat to Study
+              </p>
+              <p className="mt-0.5 text-[11px] font-medium text-[#C5A46D]">
+                Library Operations Centre
+              </p>
             </div>
           </div>
 
           <Link
             to="/student"
-            className="tactile-btn inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-[#202629] px-3.5 py-2 font-heading text-xs font-semibold text-[#F5F2EA] hover:border-white/25"
+            className="tactile-btn inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#1B2C26] px-3.5 py-2 text-xs font-semibold text-[#F7F5EF] hover:border-[#C5A46D]"
           >
-            <ArrowLeft className="h-3.5 w-3.5 text-[#56C8D8]" />
+            <ArrowLeft className="h-3.5 w-3.5 text-[#C5A46D]" />
             <span>Return to Student Portal</span>
           </Link>
         </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-4 py-10">
-        <div className="grid w-full grid-cols-1 overflow-hidden rounded-2xl border border-white/12 bg-[#202629] shadow-2xl md:grid-cols-12">
-          <div className="flex flex-col justify-between border-b border-white/10 bg-[#161A1D] p-7 md:col-span-6 md:border-r md:border-b-0">
+        <div className="grid w-full grid-cols-1 overflow-hidden rounded-2xl border border-white/12 bg-[#192D27] shadow-2xl md:grid-cols-12">
+          <div className="flex flex-col justify-between border-b border-white/10 bg-[#101D19] p-7 md:col-span-6 md:border-r md:border-b-0">
             <div>
-              <span className="font-heading text-[10px] font-bold tracking-widest text-[#C6A66B] uppercase">
-                Digital Twin Control Access
+              <span className="text-[10px] font-semibold tracking-widest text-[#C5A46D] uppercase">
+                Operations Control Access
               </span>
-              <h1 className="mt-2 font-editorial text-3xl font-semibold text-white">
+              <h1 className="mt-2 font-editorial text-3xl font-semibold text-[#F7F5EF]">
                 Library Operations Centre
               </h1>
-              <p className="mt-2 text-xs leading-relaxed text-[#A6B0B5] sm:text-sm">
-                Monitor 3D floor utilization, manage bookings, verify facility metadata, and review
-                anonymous student feedback.
+              <p className="mt-2 text-xs leading-relaxed text-[#DCE7DC]/80 sm:text-sm">
+                Monitor real-time floor occupancy, manage individual seat availability, oversee
+                bookings, and review student feedback.
               </p>
             </div>
 
-            <div className="my-5 overflow-hidden rounded-xl border border-white/10">
-              <ArchitecturalLibraryHeroVisual className="h-auto w-full" />
+            <div className="my-5 overflow-hidden rounded-xl border border-white/12">
+              <ArchitecturalLibraryHeroVisual className="aspect-video w-full" />
             </div>
 
-            <p className="text-[11px] text-[#7D878C]">
-              Simulated staff authentication for academic prototype evaluation.
+            <p className="text-[11px] text-[#DCE7DC]/60">
+              Demonstration staff login for Lovely Professional University Library prototype.
             </p>
           </div>
 
           <div className="flex flex-col justify-center p-7 sm:p-9 md:col-span-6">
-            <div className="rounded-xl border border-[#39A879]/40 bg-[#39A879]/10 p-4">
+            <div className="rounded-xl border border-[#C5A46D]/40 bg-[#13211D] p-4">
               <div className="flex items-start gap-2.5">
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#39A879]" />
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#C5A46D]" />
                 <div>
-                  <p className="font-heading text-sm font-bold text-white">
-                    Prototype Demonstration Access
+                  <p className="text-sm font-semibold text-[#F7F5EF]">
+                    Demonstration Staff Access
                   </p>
-                  <p className="mt-0.5 text-xs text-[#B5BDC1]">
-                    Enter immediately with the configured library staff account.
+                  <p className="mt-0.5 text-xs text-[#DCE7DC]/75">
+                    Sign in immediately with the configured library operations profile.
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={handleDemoAccess}
-                className="tactile-btn mt-3 w-full rounded-lg bg-[#C6A66B] py-2.5 font-heading text-xs font-bold tracking-wider text-[#111416] uppercase hover:bg-[#D4B67D]"
+                className="tactile-btn mt-3 w-full rounded-xl bg-[#C5A46D] py-2.5 text-xs font-semibold text-[#193B32] hover:bg-[#D2B47E]"
               >
-                Use Demonstration Admin Access
+                Enter Library Operations Centre
               </button>
             </div>
 
-            <div className="my-5 flex items-center gap-3 text-[11px] text-[#7D878C]">
+            <div className="my-5 flex items-center gap-3 text-[11px] text-[#DCE7DC]/55">
               <div className="h-px flex-1 bg-white/10" />
-              <span>or sign in with credentials</span>
+              <span>or sign in manually</span>
               <div className="h-px flex-1 bg-white/10" />
             </div>
 
@@ -114,7 +118,7 @@ export const AdminLoginPage: React.FC = () => {
               {error && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-[#D86D6D]/50 bg-[#D86D6D]/15 px-3 py-2 text-xs text-[#F2B3B3]"
+                  className="rounded-xl border border-[#C87972]/50 bg-[#C87972]/15 px-3 py-2 text-xs text-[#F2B3B3]"
                 >
                   {error}
                 </div>
@@ -123,7 +127,7 @@ export const AdminLoginPage: React.FC = () => {
               <div>
                 <label
                   htmlFor="admin-email"
-                  className="mb-1.5 block font-heading text-xs font-semibold text-[#D7DDE0]"
+                  className="mb-1.5 block text-xs font-semibold text-[#DCE7DC]"
                 >
                   Staff Email
                 </label>
@@ -132,14 +136,14 @@ export const AdminLoginPage: React.FC = () => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-white/12 bg-[#111416] px-3 py-2 text-xs text-white focus:border-[#56C8D8] focus:outline-none"
+                  className="w-full rounded-xl border border-white/12 bg-[#101D19] px-3.5 py-2 text-xs text-white focus:border-[#C5A46D] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="admin-password"
-                  className="mb-1.5 block font-heading text-xs font-semibold text-[#D7DDE0]"
+                  className="mb-1.5 block text-xs font-semibold text-[#DCE7DC]"
                 >
                   Passcode
                 </label>
@@ -149,15 +153,15 @@ export const AdminLoginPage: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Any 4+ characters for demo"
-                  className="w-full rounded-lg border border-white/12 bg-[#111416] px-3 py-2 text-xs text-white focus:border-[#56C8D8] focus:outline-none"
+                  className="w-full rounded-xl border border-white/12 bg-[#101D19] px-3.5 py-2 text-xs text-white focus:border-[#C5A46D] focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
-                className="tactile-btn inline-flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#111416] py-2.5 font-heading text-xs font-bold tracking-wider text-white uppercase hover:border-[#56C8D8]"
+                className="tactile-btn inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#101D19] py-2.5 text-xs font-semibold text-[#F7F5EF] hover:border-[#C5A46D]"
               >
-                <KeyRound className="h-3.5 w-3.5 text-[#56C8D8]" />
+                <KeyRound className="h-3.5 w-3.5 text-[#C5A46D]" />
                 <span>Sign In</span>
               </button>
             </form>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
+  ArrowRight,
   Calendar,
   CheckCircle2,
   Clock,
@@ -33,10 +34,10 @@ const DURATIONS = [
 type FilterKey = 'available' | 'quiet' | 'power' | 'window' | 'individual' | 'group';
 
 const FILTER_CHIPS: { key: FilterKey; label: string }[] = [
-  { key: 'available', label: 'Available now' },
-  { key: 'quiet', label: 'Quiet zones' },
-  { key: 'power', label: 'Power outlets' },
+  { key: 'available', label: 'Available seats' },
   { key: 'window', label: 'Window seats' },
+  { key: 'power', label: 'Power outlets' },
+  { key: 'quiet', label: 'Quiet areas' },
   { key: 'individual', label: 'Individual desks' },
   { key: 'group', label: 'Group seating' },
 ];
@@ -51,12 +52,20 @@ function toTimeInputValue(date: Date): string {
   return `${h}:${m}`;
 }
 
+function toDateInputValue(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export default function SeatFinderPage() {
   const navigate = useNavigate();
   const {
     floors,
     zones,
     seats,
+    bookings,
     selectedFloorId,
     selectedZoneId,
     selectedSeatId,
@@ -70,6 +79,7 @@ export default function SeatFinderPage() {
 
   const [activeFilters, setActiveFilters] = useState<FilterKey[]>([]);
   const [durationMins, setDurationMins] = useState(60);
+  const [bookingDateStr, setBookingDateStr] = useState(() => toDateInputValue(new Date()));
   const [startTimeStr, setStartTimeStr] = useState(() => toTimeInputValue(new Date()));
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
@@ -83,18 +93,20 @@ export default function SeatFinderPage() {
   const activeZoneId =
     floorZones.find((z) => z.id === selectedZoneId)?.id || floorZones[0]?.id || 'z-ga';
 
-  // Apply architectural filters cleanly to seat list passed to Digital Twin
-  const filteredSeats = useMemo(() => {
-    if (activeFilters.length === 0) return seats;
-    return seats.filter((s) => {
-      if (activeFilters.includes('available') && s.status !== 'available') return false;
-      if (activeFilters.includes('quiet') && !s.facilities.quiet) return false;
-      if (activeFilters.includes('power') && !s.facilities.power) return false;
-      if (activeFilters.includes('window') && !s.facilities.window) return false;
-      if (activeFilters.includes('individual') && s.deskType !== 'individual') return false;
-      if (activeFilters.includes('group') && !s.facilities.groupTable) return false;
-      return true;
+  // Compute matching seats without hiding spatial floor context
+  const matchingSeatIds = useMemo(() => {
+    if (activeFilters.length === 0) return undefined;
+    const set = new Set<string>();
+    seats.forEach((s) => {
+      if (activeFilters.includes('available') && s.status !== 'available') return;
+      if (activeFilters.includes('quiet') && !s.facilities.quiet) return;
+      if (activeFilters.includes('power') && !s.facilities.power) return;
+      if (activeFilters.includes('window') && !s.facilities.window) return;
+      if (activeFilters.includes('individual') && s.deskType !== 'individual') return;
+      if (activeFilters.includes('group') && !s.facilities.groupTable) return;
+      set.add(s.id);
     });
+    return set;
   }, [seats, activeFilters]);
 
   const activeSeat: Seat | undefined = useMemo(() => {
@@ -103,11 +115,15 @@ export default function SeatFinderPage() {
       if (found) return found;
     }
     return (
-      filteredSeats.find((s) => s.zoneId === activeZoneId && s.status === 'available') ||
-      filteredSeats.find((s) => s.zoneId === activeZoneId) ||
+      seats.find(
+        (s) =>
+          s.zoneId === activeZoneId &&
+          s.status === 'available' &&
+          (!matchingSeatIds || matchingSeatIds.has(s.id))
+      ) ||
       seats.find((s) => s.zoneId === activeZoneId)
     );
-  }, [selectedSeatId, getSeat, filteredSeats, seats, activeZoneId]);
+  }, [selectedSeatId, getSeat, seats, activeZoneId, matchingSeatIds]);
 
   const activeZone = zones.find((z) => z.id === (activeSeat?.zoneId || activeZoneId));
   const activeFloor = floors.find((f) => f.id === (activeZone?.floorId || activeFloorId));
@@ -117,14 +133,35 @@ export default function SeatFinderPage() {
   }, [activeZoneId, markZoneExplored]);
 
   const { startDate, endDate } = useMemo(() => {
+    const [yy, mo, dd] = bookingDateStr.split('-').map(Number);
     const [hh, mm] = startTimeStr.split(':').map(Number);
     const start = new Date();
+    if (!Number.isNaN(yy) && !Number.isNaN(mo) && !Number.isNaN(dd)) {
+      start.setFullYear(yy, mo - 1, dd);
+    }
     if (!Number.isNaN(hh) && !Number.isNaN(mm)) {
       start.setHours(hh, mm, 0, 0);
     }
     const end = new Date(start.getTime() + durationMins * 60000);
     return { startDate: start, endDate: end };
-  }, [startTimeStr, durationMins]);
+  }, [bookingDateStr, startTimeStr, durationMins]);
+
+  // Expected availability calculation for inspected seat
+  const expectedAvailabilityLabel = useMemo(() => {
+    if (!activeSeat) return '—';
+    if (activeSeat.status === 'available') return 'Available immediately';
+    if (activeSeat.status === 'unavailable') return 'Temporarily closed / maintenance';
+
+    const activeSlot = bookings.find(
+      (b) => b.seatId === activeSeat.id && (b.status === 'active' || b.status === 'upcoming')
+    );
+    if (activeSlot) {
+      return `Expected free ~${formatClock(new Date(activeSlot.endTime))}`;
+    }
+    return activeSeat.status === 'occupied'
+      ? 'Estimated free in ~45 mins'
+      : 'Reserved for upcoming slot';
+  }, [activeSeat, bookings]);
 
   const toggleFilter = (key: FilterKey) => {
     setActiveFilters((prev) =>
@@ -151,27 +188,42 @@ export default function SeatFinderPage() {
   };
 
   const statusMeta = (st: Seat['status']) => {
-    if (st === 'available') return { cls: 'bg-[#39A879]/20 text-[#39A879] border-[#39A879]/40', label: 'Available' };
-    if (st === 'occupied') return { cls: 'bg-[#D86D6D]/20 text-[#D86D6D] border-[#D86D6D]/40', label: 'Occupied' };
-    if (st === 'reserved') return { cls: 'bg-[#C6A66B]/20 text-[#C6A66B] border-[#C6A66B]/40', label: 'Reserved' };
-    return { cls: 'bg-[#6E777C]/20 text-[#B5BDC1] border-[#6E777C]/40', label: 'Unavailable' };
+    if (st === 'available')
+      return {
+        cls: 'border-[#39A879]/35 bg-[#DCE7DC] text-[#193B32]',
+        label: 'Available',
+      };
+    if (st === 'occupied')
+      return {
+        cls: 'border-[#C87972]/40 bg-[#C87972]/15 text-[#9F4F49]',
+        label: 'Occupied',
+      };
+    if (st === 'reserved')
+      return {
+        cls: 'border-[#C5A46D]/45 bg-[#C5A46D]/18 text-[#8B6B35]',
+        label: 'Reserved',
+      };
+    return {
+      cls: 'border-[#E5E0D5] bg-[#F7F5EF] text-[#777B75]',
+      label: 'Unavailable',
+    };
   };
 
   const BookingPanelContent = activeSeat ? (
-    <div className="flex h-full flex-col justify-between space-y-4 text-[#F5F2EA]">
-      <div className="space-y-3.5">
-        {/* Seat Header */}
-        <div className="flex items-start justify-between border-b border-white/10 pb-3">
+    <div className="flex h-full flex-col justify-between space-y-4 text-[#193B32]">
+      <div className="space-y-4">
+        {/* Header */}
+        <div className="flex items-start justify-between border-b border-[#EFECE4] pb-3">
           <div>
-            <span className="font-heading text-[10px] font-bold tracking-widest text-[#C6A66B] uppercase">
-              Digital Twin Inspection
+            <span className="text-[10px] font-semibold tracking-widest text-[#C5A46D] uppercase">
+              Reserve a Study Seat
             </span>
-            <h2 className="mt-0.5 font-heading text-2xl font-bold text-white">
+            <h2 className="mt-0.5 font-editorial text-2xl font-semibold text-[#193B32]">
               Seat {activeSeat.seatNumber}
             </h2>
           </div>
           <span
-            className={`rounded-md border px-2.5 py-1 font-heading text-[11px] font-bold ${
+            className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${
               statusMeta(activeSeat.status).cls
             }`}
           >
@@ -179,8 +231,8 @@ export default function SeatFinderPage() {
           </span>
         </div>
 
-        {/* CAD Desk Architectural Schematic */}
-        <div className="h-28 overflow-hidden rounded-xl border border-white/10">
+        {/* Desk Architectural Interior Preview */}
+        <div className="h-32 overflow-hidden rounded-xl border border-[#E5E0D5]">
           <ArchitecturalCadDeskPreview
             seatNumber={activeSeat.seatNumber}
             hasWindow={activeSeat.facilities.window}
@@ -190,63 +242,68 @@ export default function SeatFinderPage() {
           />
         </div>
 
-        {/* Architectural Specs */}
-        <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-[#111416]/70 p-3 text-xs text-[#D3D8DC]">
+        {/* Seat Details & Facilities */}
+        <div className="grid grid-cols-2 gap-2.5 rounded-xl border border-[#EFECE4] bg-[#F7F5EF] p-3 text-xs text-[#30483B]">
           <div className="flex items-center gap-2">
-            <Compass className="h-3.5 w-3.5 text-[#C6A66B]" />
-            <span className="truncate">{activeFloor?.name || 'Ground Floor'}</span>
+            <Compass className="h-3.5 w-3.5 shrink-0 text-[#C5A46D]" />
+            <span className="truncate font-medium">{activeFloor?.name || 'Ground Floor'}</span>
           </div>
           <div className="flex items-center gap-2">
-            <Layers className="h-3.5 w-3.5 text-[#56C8D8]" />
-            <span className="truncate">{activeZone?.name || 'Silent Reading'}</span>
+            <Layers className="h-3.5 w-3.5 shrink-0 text-[#193B32]" />
+            <span className="truncate font-medium">{activeZone?.name || 'Silent Reading'}</span>
           </div>
           <div className="flex items-center gap-2">
             <Zap
-              className={`h-3.5 w-3.5 ${
-                activeSeat.facilities.power ? 'text-[#C6A66B]' : 'text-[#5C666B]'
+              className={`h-3.5 w-3.5 shrink-0 ${
+                activeSeat.facilities.power ? 'text-[#C5A46D]' : 'text-[#777B75]/50'
               }`}
             />
             <span>{activeSeat.facilities.power ? 'Power Outlet' : 'No Power'}</span>
           </div>
           <div className="flex items-center gap-2">
-            <Wifi className="h-3.5 w-3.5 text-[#56C8D8]" />
+            <Wifi className="h-3.5 w-3.5 shrink-0 text-[#193B32]" />
             <span>Campus Wi-Fi</span>
           </div>
           <div className="flex items-center gap-2">
-            <Sun className="h-3.5 w-3.5 text-[#C6A66B]" />
-            <span>{activeSeat.facilities.window ? 'Window Daylight' : 'Task Lighting'}</span>
+            <Sun className="h-3.5 w-3.5 shrink-0 text-[#C5A46D]" />
+            <span>{activeSeat.facilities.window ? 'Window Seat' : 'Ambient Lighting'}</span>
           </div>
           <div className="flex items-center gap-2">
             {activeSeat.facilities.groupTable ? (
-              <Users className="h-3.5 w-3.5 text-[#56C8D8]" />
+              <Users className="h-3.5 w-3.5 shrink-0 text-[#193B32]" />
             ) : (
-              <VolumeX className="h-3.5 w-3.5 text-[#39A879]" />
+              <VolumeX className="h-3.5 w-3.5 shrink-0 text-[#193B32]" />
             )}
             <span>
               {activeSeat.facilities.groupTable
-                ? 'Group Table'
+                ? 'Group Seating'
                 : activeSeat.facilities.quiet
-                  ? 'Silent Acoustic'
-                  : 'Low Conversation'}
+                  ? 'Quiet Zone'
+                  : 'Low Talk Zone'}
             </span>
           </div>
         </div>
+
+        <div className="flex items-center justify-between rounded-xl border border-[#DCE7DC] bg-[#EEF4EE] px-3.5 py-2 text-xs">
+          <span className="font-medium text-[#30483B]">Expected Availability</span>
+          <span className="font-semibold text-[#193B32]">{expectedAvailabilityLabel}</span>
+        </div>
       </div>
 
-      {/* Booking Timeline & Confirmation */}
-      <div className="rounded-xl border border-white/10 bg-[#111416]/80 p-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
-          <span className="flex items-center gap-1.5 font-heading text-xs font-bold tracking-wider text-[#F5F2EA] uppercase">
-            <Clock className="h-3.5 w-3.5 text-[#56C8D8]" />
-            Reservation Timeline
+      {/* Booking Controls */}
+      <div className="space-y-3 rounded-xl border border-[#EFECE4] bg-[#FBF9F4] p-4">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-[#193B32]">
+            <Clock className="h-3.5 w-3.5 text-[#C5A46D]" />
+            Select Duration &amp; Time
           </span>
-          <span className="text-[11px] text-[#9EA7AC]">
-            {activeSeat.status === 'available' ? 'Available now' : 'Check slots'}
+          <span className="text-[11px] font-medium text-[#777B75]">
+            {durationMins >= 60 ? `${durationMins / 60} hr` : `${durationMins} min`}
           </span>
         </div>
 
-        {/* Duration Selector */}
-        <div className="mb-3 grid grid-cols-4 gap-1.5">
+        {/* Duration Pills */}
+        <div className="grid grid-cols-4 gap-1.5">
           {DURATIONS.map((d) => {
             const active = durationMins === d.mins;
             return (
@@ -257,10 +314,10 @@ export default function SeatFinderPage() {
                   setDurationMins(d.mins);
                   setBookingError(null);
                 }}
-                className={`tactile-btn rounded-lg border py-1.5 font-heading text-xs font-semibold transition-colors ${
+                className={`tactile-btn rounded-xl border py-2 text-xs font-semibold transition-colors ${
                   active
-                    ? 'border-[#56C8D8] bg-[#56C8D8]/20 text-[#56C8D8]'
-                    : 'border-white/10 bg-[#202629] text-[#A6B0B5] hover:text-white'
+                    ? 'border-[#193B32] bg-[#193B32] text-[#F7F5EF]'
+                    : 'border-[#E5E0D5] bg-white text-[#30483B] hover:border-[#C5A46D]'
                 }`}
               >
                 {d.label}
@@ -269,10 +326,26 @@ export default function SeatFinderPage() {
           })}
         </div>
 
-        {/* Start / Expected End */}
-        <div className="mb-3 grid grid-cols-2 gap-2">
-          <label className="rounded-lg border border-white/10 bg-[#202629] px-2.5 py-1.5">
-            <span className="block text-[10px] font-semibold tracking-wider text-[#8C969C] uppercase">
+        {/* Date & Time Inputs */}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <label className="rounded-xl border border-[#E5E0D5] bg-white px-3 py-1.5">
+            <span className="block text-[10px] font-semibold tracking-wider text-[#777B75] uppercase">
+              Date
+            </span>
+            <input
+              type="date"
+              value={bookingDateStr}
+              min={toDateInputValue(new Date())}
+              onChange={(e) => {
+                setBookingDateStr(e.target.value);
+                setBookingError(null);
+              }}
+              className="w-full bg-transparent text-xs font-semibold text-[#193B32] focus:outline-none"
+            />
+          </label>
+
+          <label className="rounded-xl border border-[#E5E0D5] bg-white px-3 py-1.5">
+            <span className="block text-[10px] font-semibold tracking-wider text-[#777B75] uppercase">
               Start Time
             </span>
             <input
@@ -282,40 +355,23 @@ export default function SeatFinderPage() {
                 setStartTimeStr(e.target.value);
                 setBookingError(null);
               }}
-              className="w-full bg-transparent font-heading text-xs font-bold text-white focus:outline-none"
+              className="w-full bg-transparent text-xs font-semibold text-[#193B32] focus:outline-none"
             />
           </label>
-
-          <div className="flex items-center justify-between rounded-lg border border-white/10 bg-[#202629] px-2.5 py-1.5">
-            <div>
-              <span className="block text-[10px] font-semibold tracking-wider text-[#8C969C] uppercase">
-                Expected End
-              </span>
-              <span className="font-heading text-xs font-bold text-[#56C8D8]">
-                {formatClock(endDate)}
-              </span>
-            </div>
-            <Calendar className="h-3.5 w-3.5 text-[#8C969C]" />
-          </div>
         </div>
 
-        {/* Timeline Visual Progress Bar */}
-        <div className="mb-3 space-y-1">
-          <div className="flex justify-between text-[10px] text-[#9EA7AC] tabular-nums">
-            <span>{formatClock(startDate)}</span>
-            <span>{durationMins} min window</span>
-            <span>{formatClock(endDate)}</span>
-          </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#39A879] to-[#56C8D8]"
-              style={{ width: `${Math.min(100, (durationMins / 180) * 100)}%` }}
-            />
-          </div>
+        <div className="flex items-center justify-between rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 text-[#777B75]">
+            <Calendar className="h-3.5 w-3.5 text-[#C5A46D]" />
+            Expected End
+          </span>
+          <span className="font-semibold text-[#193B32] tabular-nums">
+            {formatClock(endDate)}
+          </span>
         </div>
 
         {bookingError && (
-          <div className="mb-2.5 flex items-start gap-2 rounded-lg border border-[#D86D6D]/50 bg-[#D86D6D]/15 p-2 text-[11px] text-[#F2B3B3]">
+          <div className="flex items-start gap-2 rounded-xl border border-[#C87972]/50 bg-[#C87972]/12 p-2.5 text-[11px] text-[#9F4F49]">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>{bookingError}</span>
           </div>
@@ -325,51 +381,51 @@ export default function SeatFinderPage() {
           type="button"
           onClick={handleConfirmReservation}
           disabled={activeSeat.status !== 'available'}
-          className={`tactile-btn flex w-full items-center justify-center gap-2 rounded-lg py-2.5 font-heading text-xs font-bold tracking-wider uppercase transition-all ${
+          className={`tactile-btn flex w-full items-center justify-center gap-2 rounded-xl py-3 text-xs font-semibold transition-all ${
             activeSeat.status === 'available'
-              ? 'bg-[#39A879] text-white hover:bg-[#319369]'
-              : 'cursor-not-allowed bg-[#2B3236] text-[#7D878C]'
+              ? 'bg-[#193B32] text-[#F7F5EF] shadow-xs hover:bg-[#30483B]'
+              : 'cursor-not-allowed bg-[#E5E0D5] text-[#777B75]'
           }`}
         >
-          <CheckCircle2 className="h-4 w-4" />
           <span>
             {activeSeat.status === 'available'
-              ? 'CONFIRM RESERVATION'
-              : `Desk ${activeSeat.status}`}
+              ? 'Confirm Reservation'
+              : `Seat Currently ${activeSeat.status}`}
           </span>
+          {activeSeat.status === 'available' && <ArrowRight className="h-3.5 w-3.5 text-[#C5A46D]" />}
         </button>
 
         {activeSeat.maintenanceNote && (
-          <p className="mt-2 text-center text-[11px] text-[#C6A66B]">
-            Note: {activeSeat.maintenanceNote}
+          <p className="text-center text-[11px] text-[#8B6B35]">
+            Admin note: {activeSeat.maintenanceNote}
           </p>
         )}
       </div>
     </div>
   ) : (
-    <div className="py-12 text-center text-xs text-[#9EA7AC]">
-      Click any desk beacon inside the 3D Digital Twin to inspect details.
+    <div className="py-12 text-center text-xs text-[#777B75]">
+      Select any seat indicator inside the 3D view or Floor Plan to inspect &amp; book.
     </div>
   );
 
   return (
-    <ArchitecturalStudentShell darkTwinMode>
-      <div className="animate-page-enter space-y-4">
-        {/* Header & Filter Strip */}
-        <div className="flex flex-col justify-between gap-3 border-b border-white/10 pb-4 lg:flex-row lg:items-center">
+    <ArchitecturalStudentShell>
+      <div className="animate-page-enter space-y-5">
+        {/* Header & Filters */}
+        <div className="flex flex-col justify-between gap-4 border-b border-[#E5E0D5] pb-5 lg:flex-row lg:items-end">
           <div>
-            <span className="font-heading text-[10px] font-bold tracking-widest text-[#C6A66B] uppercase">
-              Interactive 3D Architectural Environment
+            <span className="text-[11px] font-semibold tracking-widest text-[#C5A46D] uppercase">
+              Interactive 3D &amp; Architectural Floor Plan
             </span>
-            <h1 className="font-editorial text-2xl font-semibold text-[#F5F2EA] sm:text-3xl">
-              Explore Library Digital Twin
+            <h1 className="mt-1 font-editorial text-3xl font-semibold text-[#193B32] sm:text-4xl">
+              Explore Library
             </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#9EA7AC]">
-              <Filter className="h-3.5 w-3.5 text-[#C6A66B]" />
-              Filters:
+            <span className="mr-1 inline-flex items-center gap-1 text-xs font-medium text-[#777B75]">
+              <Filter className="h-3.5 w-3.5 text-[#C5A46D]" />
+              Filter:
             </span>
             {FILTER_CHIPS.map((chip) => {
               const on = activeFilters.includes(chip.key);
@@ -378,10 +434,10 @@ export default function SeatFinderPage() {
                   key={chip.key}
                   type="button"
                   onClick={() => toggleFilter(chip.key)}
-                  className={`tactile-btn rounded-lg border px-2.5 py-1 font-heading text-[11px] font-semibold transition-colors ${
+                  className={`tactile-btn rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                     on
-                      ? 'border-[#C6A66B] bg-[#C6A66B]/20 text-[#C6A66B]'
-                      : 'border-white/10 bg-[#202629] text-[#A6B0B5] hover:border-white/25 hover:text-white'
+                      ? 'border-[#193B32] bg-[#193B32] text-[#F7F5EF]'
+                      : 'border-[#E5E0D5] bg-white text-[#30483B] hover:border-[#C5A46D]'
                   }`}
                 >
                   {chip.label}
@@ -392,50 +448,52 @@ export default function SeatFinderPage() {
               <button
                 type="button"
                 onClick={() => setActiveFilters([])}
-                className="px-2 text-[11px] font-semibold text-[#D86D6D] hover:underline"
+                className="px-2 text-xs font-semibold text-[#C87972] hover:underline"
               >
-                Clear
+                Reset
               </button>
             )}
           </div>
         </div>
 
-        {/* Main Digital Twin Stage + Floating Right Booking Panel */}
+        {/* Main 3D / 2D Interactive Map + Seat Details Reservation Card */}
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <LibraryDigitalTwin3D
               floors={floors}
               zones={zones}
-              seats={filteredSeats}
+              seats={seats}
               selectedFloorId={activeFloorId}
               selectedZoneId={activeZoneId}
               selectedSeatId={activeSeat?.id || null}
               onSelectFloor={selectFloor}
               onSelectZone={selectZone}
               onSelectSeat={handleSeatPick}
+              surfaceVariant="light"
+              matchingSeatIds={matchingSeatIds}
             />
           </div>
 
-          <aside className="twin-panel hidden p-5 lg:col-span-4 lg:block">
+          <aside className="ql-surface hidden p-5 lg:col-span-4 lg:block">
             {BookingPanelContent}
           </aside>
         </div>
 
-        {/* Mobile Trigger Bar */}
+        {/* Mobile Floating Drawer Trigger */}
         {activeSeat && (
           <div className="fixed right-4 bottom-4 left-4 z-30 lg:hidden">
             <button
               type="button"
               onClick={() => setMobilePanelOpen(true)}
-              className="flex w-full items-center justify-between rounded-xl border border-[#56C8D8]/40 bg-[#202629]/95 px-4 py-3 text-left text-white shadow-2xl backdrop-blur-md"
+              className="flex w-full items-center justify-between rounded-2xl border border-[#C5A46D]/60 bg-[#193B32] px-4 py-3 text-left text-[#F7F5EF] shadow-xl"
             >
               <div>
-                <p className="font-heading text-xs font-bold">
+                <p className="text-xs font-semibold">
                   Seat {activeSeat.seatNumber} · {activeZone?.name}
                 </p>
-                <p className="text-[11px] text-[#9EA7AC] capitalize">{activeSeat.status}</p>
+                <p className="text-[11px] text-[#DCE7DC]/80 capitalize">{activeSeat.status}</p>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-lg bg-[#39A879] px-3 py-1.5 font-heading text-xs font-bold">
+              <span className="inline-flex items-center gap-1 rounded-xl bg-[#C5A46D] px-3.5 py-1.5 text-xs font-semibold text-[#193B32]">
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 Inspect / Book
               </span>
@@ -444,7 +502,7 @@ export default function SeatFinderPage() {
         )}
       </div>
 
-      {/* Mobile Drawer Sheet */}
+      {/* Mobile Bottom Sheet */}
       <AnimatePresence>
         {mobilePanelOpen && activeSeat && (
           <div className="fixed inset-0 z-50 flex items-end lg:hidden">
@@ -453,20 +511,20 @@ export default function SeatFinderPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobilePanelOpen(false)}
-              className="fixed inset-0 bg-black/70 backdrop-blur-xs"
+              className="fixed inset-0 bg-[#193B32]/60 backdrop-blur-xs"
             />
             <motion.div
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-              className="relative z-10 max-h-[88vh] w-full overflow-y-auto rounded-t-2xl border-t border-white/15 bg-[#202629] p-5 shadow-2xl"
+              className="relative z-10 max-h-[88vh] w-full overflow-y-auto rounded-t-3xl border-t border-[#E5E0D5] bg-white p-5 shadow-2xl"
             >
               <button
                 type="button"
                 onClick={() => setMobilePanelOpen(false)}
-                className="absolute top-4 right-4 rounded-lg bg-white/10 p-1.5 text-[#D8DEE2]"
-                aria-label="Close panel"
+                className="absolute top-4 right-4 rounded-xl bg-[#F7F5EF] p-2 text-[#193B32]"
+                aria-label="Close reservation drawer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -476,30 +534,30 @@ export default function SeatFinderPage() {
         )}
       </AnimatePresence>
 
-      {/* Sophisticated Architectural Confirmation Modal */}
+      {/* Quiet Luxury Booking Confirmation Modal */}
       <AnimatePresence>
         {confirmedBooking && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#193B32]/55 p-4 backdrop-blur-xs"
             role="dialog"
             aria-modal="true"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              initial={{ opacity: 0, scale: 0.97, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              className="w-full max-w-md rounded-2xl border border-[#C6A66B]/40 bg-[#202629] p-6 text-[#F5F2EA] shadow-2xl"
+              exit={{ opacity: 0, scale: 0.97 }}
+              className="w-full max-w-md rounded-2xl border border-[#C5A46D]/60 bg-white p-6 text-[#193B32] shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#39A879]/20 text-[#39A879]">
+              <div className="flex items-center justify-between border-b border-[#EFECE4] pb-3.5">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#DCE7DC] text-[#193B32]">
                     <CheckCircle2 className="h-5 w-5" />
                   </span>
                   <div>
-                    <p className="font-heading text-xs font-bold tracking-wider text-[#39A879] uppercase">
+                    <p className="text-[10px] font-semibold tracking-widest text-[#C5A46D] uppercase">
                       Reservation Confirmed
                     </p>
-                    <h2 className="font-heading text-lg font-bold text-white">
+                    <h2 className="font-editorial text-xl font-semibold text-[#193B32]">
                       Seat {getSeat(confirmedBooking.seatId)?.seatNumber} Reserved
                     </h2>
                   </div>
@@ -507,64 +565,64 @@ export default function SeatFinderPage() {
                 <button
                   type="button"
                   onClick={() => setConfirmedBooking(null)}
-                  className="rounded-lg p-1 text-[#9EA7AC] hover:text-white"
+                  className="rounded-lg p-1 text-[#777B75] hover:text-[#193B32]"
                   aria-label="Close confirmation"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="my-4 rounded-xl border border-[#C6A66B]/30 bg-[#111416] p-3.5 text-center">
-                <p className="text-[10px] font-semibold tracking-widest text-[#C6A66B] uppercase">
+              <div className="my-4 rounded-xl border border-[#C5A46D]/40 bg-[#F7F5EF] p-4 text-center">
+                <p className="text-[10px] font-semibold tracking-widest text-[#C5A46D] uppercase">
                   Booking Reference
                 </p>
-                <p className="mt-1 font-heading text-xl font-bold tracking-widest text-white tabular-nums">
+                <p className="mt-1 font-editorial text-2xl font-semibold tracking-wider text-[#193B32] tabular-nums">
                   {confirmedBooking.bookingRef}
                 </p>
               </div>
 
-              <div className="space-y-2 rounded-xl border border-white/10 bg-[#111416]/60 p-4 text-xs">
+              <div className="space-y-2 rounded-xl border border-[#EFECE4] bg-[#FBF9F4] p-4 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-[#9EA7AC]">Duration</span>
-                  <span className="font-semibold text-white">
+                  <span className="text-[#777B75]">Duration</span>
+                  <span className="font-semibold text-[#193B32]">
                     {confirmedBooking.sessionDurationMins} minutes
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#9EA7AC]">Start Time</span>
-                  <span className="font-semibold text-white tabular-nums">
+                  <span className="text-[#777B75]">Start Time</span>
+                  <span className="font-semibold text-[#193B32] tabular-nums">
                     {formatClock(new Date(confirmedBooking.startTime))}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#9EA7AC]">Expected End</span>
-                  <span className="font-semibold text-[#56C8D8] tabular-nums">
+                  <span className="text-[#777B75]">Expected End</span>
+                  <span className="font-semibold text-[#30483B] tabular-nums">
                     {formatClock(new Date(confirmedBooking.endTime))}
                   </span>
                 </div>
               </div>
 
-              <p className="mt-3 text-center text-[11px] text-[#9EA7AC]">
-                Demonstration Prototype — Actual seat allocation is subject to library approval.
-              </p>
-
-              <div className="mt-4 flex gap-2.5">
+              <div className="mt-5 flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = confirmedBooking.id;
+                    setConfirmedBooking(null);
+                    navigate(`/student/booking-confirm/${id}`);
+                  }}
+                  className="tactile-btn flex-1 rounded-xl bg-[#193B32] py-2.5 text-xs font-semibold text-[#F7F5EF] hover:bg-[#30483B]"
+                >
+                  View Pass &amp; Check In
+                </button>
                 <button
                   type="button"
                   onClick={() => {
                     setConfirmedBooking(null);
                     navigate('/student/my-bookings');
                   }}
-                  className="tactile-btn flex-1 rounded-lg bg-[#C6A66B] py-2.5 font-heading text-xs font-bold tracking-wider text-[#111416] uppercase hover:bg-[#D4B67D]"
+                  className="tactile-btn rounded-xl border border-[#E5E0D5] bg-white px-4 py-2.5 text-xs font-semibold text-[#193B32] hover:bg-[#F7F5EF]"
                 >
-                  Open My Bookings
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmedBooking(null)}
-                  className="tactile-btn rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 font-heading text-xs font-semibold text-white hover:bg-white/10"
-                >
-                  Done
+                  My Bookings
                 </button>
               </div>
             </motion.div>
