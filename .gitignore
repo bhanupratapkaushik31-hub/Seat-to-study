@@ -10,7 +10,19 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+# Environment & sensitive files
+.env*
+!.env.example
 *.local
+*.pem
+*.key
+secrets.*
+*.db
+*.sqlite
+*.sqlite3
+
+# Deployment & repo metadata
+.vercel
 git-repo/
 .git/
 
